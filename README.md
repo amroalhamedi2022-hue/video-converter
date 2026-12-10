@@ -17,3 +17,6 @@ No source files from HandBrake copied. See docs/ENGINEERING.md.
 ## Experimental smart compression (desktop reference)
 `python3 -m engine.smart input.mp4 output.mkv --codec hevc --metric ssim --threshold 0.98`
 The engine samples multiple positions, chooses a measured candidate, verifies the complete result, and refuses publication if it is larger or below the selected mean threshold. VMAF is opt-in and requires an FFmpeg build with libvmaf. SSIM is not a proof of visual or mathematical equivalence. Currently restricted to progressive SDR 8-bit 4:2:0 single-video inputs.
+
+## Android native software route (experimental)
+Pinned FFmpegKit maintained 8.1.7 LGPL full variant. More formats screen stages local input, invokes native FFmpeg/FFprobe using structured arguments, validates and fully decodes output, supports cancel and exports through SAF. Candidate formats: MP4/MKV/WebM; MP3/M4A/FLAC/WAV/Opus/Ogg. No claims of runtime support until device tests. Hardware Media3 screen retained. Smart SSIM/VMAF search remains host-only. No signed distribution until dependency/notice/source/relink compliance review and device verification.

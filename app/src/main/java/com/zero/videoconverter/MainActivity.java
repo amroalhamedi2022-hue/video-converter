@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
         });
         ScrollView scroll = new ScrollView(this); scroll.addView(root);
         TextView title = new TextView(this); title.setText("Video Converter"); title.setTextSize(28); root.addView(title);
+        button(root,"More formats • FFmpeg",v -> startActivity(new Intent(this,NativeConvertActivity.class)));
         status = new TextView(this); status.setText("Choose local video or audio. Development build."); root.addView(status);
         pick = button(root,"Choose media",v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
