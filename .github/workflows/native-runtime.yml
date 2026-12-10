@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'app/src/main/java/com/zero/videoconverter/NativeEngine.java'
+      - 'app/src/main/java/com/zero/videoconverter/**'
       - 'app/src/androidTest/**'
       - 'app/build.gradle'
       - '.github/workflows/native-runtime.yml'

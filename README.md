@@ -20,3 +20,5 @@ The engine samples multiple positions, chooses a measured candidate, verifies th
 
 ## Android native software route (experimental)
 Pinned FFmpegKit maintained 8.1.7 LGPL full variant. More formats screen stages local input, invokes native FFmpeg/FFprobe using structured arguments, validates and fully decodes output, supports cancel and exports through SAF. Candidate formats: MP4/MKV/WebM; MP3/M4A/FLAC/WAV/Opus/Ogg. No claims of runtime support until device tests. Hardware Media3 screen retained. Smart SSIM/VMAF search remains host-only. No signed distribution until dependency/notice/source/relink compliance review and device verification.
+
+Android experimental Smart compression checkbox for HEVC/VP9: sample-based candidate selection, full-file mean SSIM >= 0.98, strictly smaller result or reject. Not yet runtime-verified. VMAF remains desktop-only.

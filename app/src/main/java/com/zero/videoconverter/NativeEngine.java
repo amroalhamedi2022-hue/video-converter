@@ -9,7 +9,7 @@ import org.json.*;
 
 final class NativeEngine {
     // Avoid playlist, concat, network and other nested-input demuxers.
-    private static final String FORMATS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,mp3,aac,wav,flac,ogg,opus,aiff,amr,ac3,eac3,dts,ape,au,caf,wv";
+    static final String FORMATS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,mp3,aac,wav,flac,ogg,opus,aiff,amr,ac3,eac3,dts,ape,au,caf,wv";
     enum Mode {
         MP4_MPEG4("MP4 • MPEG-4 software","mp4","video/mp4","mpeg4",false,false),
         HEVC("MKV • HEVC software (Kvazaar)","mkv","video/x-matroska","libkvazaar",false,false),
@@ -49,22 +49,25 @@ final class NativeEngine {
             finally {sessionId=null;}
             check();
             if(!ReturnCode.isSuccess(session.getReturnCode()))
-                throw new IllegalStateException("FFmpeg rejected this media or encoder (code "+session.getReturnCode()+")");
+                throw new IllegalStateException("FFmpeg failed ("+session.getReturnCode()+"): "+tail(session.getOutput()));
             return session;
         }
+        static String tail(String s) { return s==null?"":s.substring(Math.max(0,s.length()-1600)); }
         JSONObject probe(File source) throws Exception {
+            return new JSONObject(probeRaw(source,"-show_streams","-show_format"));
+        }
+        String probeRaw(File source,String... options) throws Exception {
             check();
             CountDownLatch done=new CountDownLatch(1);
-            FFprobeSession session=FFprobeKit.executeWithArgumentsAsync(new String[]{
-                "-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,
-                "-show_streams","-show_format","-of","json",source.getAbsolutePath()
-            },s->done.countDown());
+            ArrayList<String> args=new ArrayList<>(Arrays.asList("-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS));
+            Collections.addAll(args,options); Collections.addAll(args,"-of","json",source.getAbsolutePath());
+            FFprobeSession session=FFprobeKit.executeWithArgumentsAsync(args.toArray(new String[0]),s->done.countDown());
             sessionId=session.getSessionId();
             if(cancelled) FFmpegKit.cancel(sessionId);
             try {done.await();} finally {sessionId=null;}
             check();
             if(!ReturnCode.isSuccess(session.getReturnCode())) throw new IllegalArgumentException("Unsupported or invalid local media");
-            return new JSONObject(session.getOutput());
+            return session.getOutput();
         }
         void convert(File source,File dest,Mode mode,int quality,boolean smallerOnly) throws Exception {
             JSONObject before=probe(source);
@@ -79,7 +82,7 @@ final class NativeEngine {
                 throw new IllegalStateException("Stream copy lost tracks");
             execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe",
                 "-format_whitelist",FORMATS,"-i",dest.getAbsolutePath(),"-map","0:v?","-map","0:a?",
-                "-fps_mode:v","passthrough","-f","null","-"});
+                "-fps_mode:v","passthrough","-enc_time_base:v","demux","-f","null","-"});
             if(smallerOnly && dest.length()>=source.length()) throw new IllegalStateException("Result is not smaller than the original");
             check();
         }
