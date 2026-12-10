@@ -83,6 +83,7 @@ public final class NativeConvertActivity extends Activity {
         while((n=in.read(b))!=-1){if(active!=null)active.check();out.write(b,0,n);}
     }
     private void begin(){
+        if(BatchService.running){status.setText("A batch queue is running. Stop it first.");return;}
         if(busy||source==null)return;
         Uri input=source;NativeEngine.Mode selected=(NativeEngine.Mode)mode.getSelectedItem();
         int q=quality.getSelectedItemPosition();boolean reject=smaller.isChecked();boolean adaptive=smart.isChecked()||selected==NativeEngine.Mode.AUTO_MKV;

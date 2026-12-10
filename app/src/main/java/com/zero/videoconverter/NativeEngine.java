@@ -24,6 +24,13 @@ final class NativeEngine {
         WAV("WAV • PCM 16-bit audio","wav","audio/wav","pcm_s16le",true,false),
         OPUS("Opus • audio","opus","audio/ogg","libopus",true,false),
         VORBIS("Ogg • Vorbis audio","ogg","audio/ogg","libvorbis",true,false),
+        ALAC("M4A • ALAC lossless","m4a","audio/mp4","alac",true,false),
+        AIFF("AIFF • PCM 16-bit","aiff","audio/aiff","pcm_s16be",true,false),
+        AC3("AC3 • Dolby Digital","ac3","audio/ac3","ac3",true,false),
+        WMA("WMA • audio","wma","audio/x-ms-wma","wmav2",true,false),
+        AVI("AVI • MPEG-4","avi","video/x-msvideo","mpeg4",false,false),
+        MOV("MOV • MPEG-4","mov","video/quicktime","mpeg4",false,false),
+        TS_COPY("TS • stream copy","ts","video/mp2t","copy",false,true),
         M4A_COPY("M4A • audio stream copy","m4a","audio/mp4","copy",true,true);
         final String title,extension,mime,encoder;
         final boolean audio,copy;
@@ -44,12 +51,14 @@ final class NativeEngine {
         FFmpegSession execute(String[] args) throws Exception {
             check();
             CountDownLatch done=new CountDownLatch(1);
+            android.util.Log.i("VideoEngine","Start "+(args.length>0?args[args.length-1]:"command"));
             FFmpegSession session=FFmpegKit.executeWithArgumentsAsync(args,s->done.countDown());
             sessionId=session.getSessionId();
             if(cancelled) FFmpegKit.cancel(sessionId);
             try {done.await();}
             finally {sessionId=null;}
             check();
+            android.util.Log.i("VideoEngine","Complete "+session.getSessionId()+" rc="+session.getReturnCode());
             if(!ReturnCode.isSuccess(session.getReturnCode()))
                 throw new IllegalStateException("FFmpeg failed ("+session.getReturnCode()+"): "+tail(session.getOutput()));
             return session;
@@ -120,12 +129,12 @@ final class NativeEngine {
             "-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,"-i",source.getAbsolutePath()));
         if(mode.audio){
             Collections.addAll(a,"-map","0:a:0","-vn","-sn","-dn","-c:a",mode.encoder);
-            if(mode==Mode.MP3 || mode==Mode.AAC || mode==Mode.OPUS || mode==Mode.VORBIS)
+            if(mode==Mode.MP3 || mode==Mode.AAC || mode==Mode.OPUS || mode==Mode.VORBIS || mode==Mode.AC3 || mode==Mode.WMA)
                 Collections.addAll(a,"-b:a",new String[]{"256k","192k","96k"}[quality]);
         } else if(mode.copy) Collections.addAll(a,"-map","0","-c","copy");
         else {
-            Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","4");
-            if(mode==Mode.HEVC) Collections.addAll(a,"-b:v","0","-kvazaar-params","preset=medium,qp="+new String[]{"19","23","27"}[quality]);
+            Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","2");
+            if(mode==Mode.HEVC) Collections.addAll(a,"-b:v","0","-kvazaar-params","preset=medium,threads=2,owf=0,qp="+new String[]{"19","23","27"}[quality]);
             if(mode==Mode.VP9 || mode==Mode.VP9_MKV) {
                 // libvpx profile 0 cannot signal RGB. Set an explicit compatible
                 // matrix; preserve a known YUV matrix instead of overriding it.
@@ -135,10 +144,10 @@ final class NativeEngine {
                     throw new IllegalArgumentException("Unsupported VP9 color matrix: "+matrix);
                 Collections.addAll(a,"-vf","setparams=colorspace="+matrix,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
             }
-            if(mode==Mode.MP4_MPEG4) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
-            Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":"aac","-b:a","192k");
+            if(mode==Mode.MP4_MPEG4||mode==Mode.AVI||mode==Mode.MOV) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
+            Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":mode==Mode.AVI?"libmp3lame":"aac","-b:a","192k");
         }
-        if(mode.extension.equals("mp4")||mode.extension.equals("m4a")) Collections.addAll(a,"-movflags","+faststart");
+        if(mode.extension.equals("mp4")||mode.extension.equals("m4a")||mode.extension.equals("mov")) Collections.addAll(a,"-movflags","+faststart");
         a.add(dest.getAbsolutePath());
         return a.toArray(new String[0]);
     }

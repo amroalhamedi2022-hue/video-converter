@@ -26,3 +26,5 @@ Android experimental Smart compression checkbox for HEVC/VP9: sample-based candi
 Experimental sequential batch UI: multiple local files, a common preset, optional Smart SSIM, output folder via SAF, unique output names, failure isolation and queue cancellation. Activity-bound, no persistence or background execution yet.
 
 Experimental Auto MKV compares successful full-file quality-gated HEVC and VP9 encodes at the same requested mean SSIM threshold; chooses the smallest verified candidate (not a global optimum). Software only, can take substantially longer. Smart path has provisional 4K/120,000-frame budget. No automatic hardware/software routing yet.
+
+Queue persistence update: SAF permissions and queue state persisted, explicit resume after interruption, foreground media-processing service while leaving screen. Interrupted publishing is flagged rather than automatically duplicated. Experimental new formats ALAC/AIFF/AC3/WMA/AVI/MOV/TS copy; test outcomes pending. Do not claim crash fixed until the new native run passes.

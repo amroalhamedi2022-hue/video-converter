@@ -109,6 +109,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void begin() {
+        if(BatchService.running){status.setText("A batch queue is running. Stop it first.");return;}
         if(source == null || transformer != null) return;
         int mode = modes.getSelectedItemPosition(); audioOutput = mode == 2;
         work = new File(getCacheDir(),"export-"+UUID.randomUUID()+(audioOutput?".m4a":".mp4"));

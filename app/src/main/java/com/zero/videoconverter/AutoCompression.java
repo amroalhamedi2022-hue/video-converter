@@ -26,9 +26,10 @@ final class AutoCompression {
         if(!root.mkdir())throw new IOException("Cannot create automatic compression workspace");
         File best=null;Result selected=null;ArrayList<String> failures=new ArrayList<>();
         try{
-            for(NativeEngine.Mode candidate:new NativeEngine.Mode[]{NativeEngine.Mode.HEVC,NativeEngine.Mode.VP9_MKV}){
+            for(NativeEngine.Mode candidate:new NativeEngine.Mode[]{NativeEngine.Mode.VP9_MKV,NativeEngine.Mode.HEVC}){
                 job.check();
                 File trial=new File(root,candidate.name()+".mkv");
+                android.util.Log.i("VideoEngine","Auto candidate "+candidate.encoder);
                 progress.update("Testing "+candidate.encoder);
                 SmartNative.Result quality;
                 try{

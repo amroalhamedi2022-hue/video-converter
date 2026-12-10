@@ -39,8 +39,8 @@ final class SmartNative {
         if(!path.matches("[A-Za-z0-9_./-]+"))throw new IllegalArgumentException("Unsupported private stats path");
         String filter="[0:v:0]settb=1/1000,setpts=N*40[a];[1:v:0]settb=1/1000,setpts=N*40[b];[a][b]ssim=stats_file="+path+":shortest=1:repeatlast=0[v]";
         try{
-            job.execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-i",output.getAbsolutePath(),
-                "-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-i",reference.getAbsolutePath(),"-filter_complex",filter,
+            job.execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-threads","2","-i",output.getAbsolutePath(),
+                "-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-threads","2","-i",reference.getAbsolutePath(),"-filter_complex_threads","2","-filter_complex",filter,
                 "-map","[v]","-an","-fps_mode","passthrough","-enc_time_base:v","1:1000","-f","null","-"});
             int count=0;double total=0,min=1;
             try(BufferedReader reader=new BufferedReader(new FileReader(stats))){
@@ -82,7 +82,7 @@ final class SmartNative {
                 double start=count==1?0:i*(duration-length)/(count-1);
                 refs[i]=new File(work,"ref"+i+".mkv");
                 job.execute(new String[]{"-nostdin","-v","error","-xerror","-n","-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-ss",Double.toString(start),"-i",source.getAbsolutePath(),
-                    "-t",Double.toString(length),"-map","0:V:0","-an","-c:v","ffv1","-fps_mode","passthrough",refs[i].getAbsolutePath()});
+                    "-t",Double.toString(length),"-map","0:V:0","-an","-c:v","ffv1","-threads:v","2","-fps_mode","passthrough",refs[i].getAbsolutePath()});
             }
             List<long[]> ranked=new ArrayList<>();
             for(int q=0;q<3;q++){

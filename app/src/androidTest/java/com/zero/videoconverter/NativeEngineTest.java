@@ -39,6 +39,21 @@ public class NativeEngineTest {
     @Test public void vp9()throws Exception{mode(NativeEngine.Mode.VP9,"vp9");}
     @Test public void hevc()throws Exception{mode(NativeEngine.Mode.HEVC,"hevc");}
     @Test public void vp9Mkv()throws Exception{mode(NativeEngine.Mode.VP9_MKV,"vp9");}
+    @Test public void alac()throws Exception{mode(NativeEngine.Mode.ALAC,"alac");}
+    @Test public void aiff()throws Exception{mode(NativeEngine.Mode.AIFF,"pcm_s16be");}
+    @Test public void ac3()throws Exception{mode(NativeEngine.Mode.AC3,"ac3");}
+    @Test public void wma()throws Exception{mode(NativeEngine.Mode.WMA,"wmav2");}
+    @Test public void avi()throws Exception{mode(NativeEngine.Mode.AVI,"mpeg4");}
+    @Test public void mov()throws Exception{mode(NativeEngine.Mode.MOV,"mpeg4");}
+    @Test public void smartHevc()throws Exception{
+        fixture(true,(root,job,src)->{
+            File dest=new File(root,"smart-hevc.mkv");
+            SmartNative.Result r=SmartNative.convert(job,src,dest,NativeEngine.Mode.HEVC,.90,s->{});
+            assertTrue(dest.isFile()&&dest.length()<src.length());
+            assertTrue(r.score.mean>=.90);
+            assertEquals(24,r.score.frames);
+        });
+    }
     @Test public void autoCompression()throws Exception{
         fixture(true,(root,job,src)->{
             File dest=new File(root,"auto.mkv");

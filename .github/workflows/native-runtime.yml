@@ -36,7 +36,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --stacktrace
+          script: bash scripts/native-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,4 +44,5 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            native-logcat.txt
           if-no-files-found: warn
