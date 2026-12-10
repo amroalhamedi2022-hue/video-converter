@@ -85,7 +85,7 @@ final class SmartNative {
                 for(int i=0;i<count;i++){
                     progress.update("Testing quality "+(q+1)+"/3 · sample "+(i+1)+"/"+count);
                     File trial=new File(work,"trial."+mode.extension);
-                    job.execute(NativeEngine.arguments(refs[i],trial,mode,q));
+                    job.execute(NativeEngine.arguments(refs[i],trial,mode,q,job.probe(refs[i])));
                     Score s=compare(job,refs[i],trial,new File(work,"ssim.log"));
                     worst=Math.min(worst,s.mean);bytes+=trial.length();if(!trial.delete())throw new IOException("Cannot clean sample");
                 }

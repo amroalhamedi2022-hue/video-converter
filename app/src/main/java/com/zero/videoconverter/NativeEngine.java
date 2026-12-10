@@ -59,7 +59,7 @@ final class NativeEngine {
         String probeRaw(File source,String... options) throws Exception {
             check();
             CountDownLatch done=new CountDownLatch(1);
-            ArrayList<String> args=new ArrayList<>(Arrays.asList("-v","error","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS));
+            ArrayList<String> args=new ArrayList<>(Arrays.asList("-v","quiet","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS));
             Collections.addAll(args,options); Collections.addAll(args,"-of","json",source.getAbsolutePath());
             FFprobeSession session=FFprobeKit.executeWithArgumentsAsync(args.toArray(new String[0]),s->done.countDown());
             sessionId=session.getSessionId();
@@ -72,7 +72,7 @@ final class NativeEngine {
         void convert(File source,File dest,Mode mode,int quality,boolean smallerOnly) throws Exception {
             JSONObject before=probe(source);
             validateInput(before,mode);
-            execute(arguments(source,dest,mode,quality));
+            execute(arguments(source,dest,mode,quality,before));
             JSONObject after=probe(dest);
             if(!dest.isFile() || dest.length()==0 || !hasTrack(after,mode.audio?"audio":"video"))
                 throw new IllegalStateException("Output is missing the required track");
@@ -112,7 +112,7 @@ final class NativeEngine {
             }
         }
     }
-    static String[] arguments(File source,File dest,Mode mode,int quality) {
+    static String[] arguments(File source,File dest,Mode mode,int quality,JSONObject info) throws JSONException {
         if(quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
         ArrayList<String> a=new ArrayList<>(Arrays.asList("-nostdin","-hide_banner","-v","error","-xerror","-n",
             "-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,"-i",source.getAbsolutePath()));
@@ -124,7 +124,15 @@ final class NativeEngine {
         else {
             Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","4");
             if(mode==Mode.HEVC) Collections.addAll(a,"-qp",new String[]{"19","23","27"}[quality],"-preset","medium");
-            if(mode==Mode.VP9) Collections.addAll(a,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
+            if(mode==Mode.VP9) {
+                // libvpx profile 0 cannot signal RGB. Set an explicit compatible
+                // matrix; preserve a known YUV matrix instead of overriding it.
+                String matrix=SmartNative.video(info).optString("color_space","unknown");
+                if(matrix.equals("unknown")||matrix.equals("unspecified")||matrix.isEmpty()) matrix="bt709";
+                if(!Arrays.asList("bt709","bt470bg","smpte170m","smpte240m","bt2020nc","bt2020c").contains(matrix))
+                    throw new IllegalArgumentException("Unsupported VP9 color matrix: "+matrix);
+                Collections.addAll(a,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
+            }
             if(mode==Mode.MP4_MPEG4) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
             Collections.addAll(a,"-c:a",mode==Mode.VP9?"libopus":"aac","-b:a","192k");
         }
