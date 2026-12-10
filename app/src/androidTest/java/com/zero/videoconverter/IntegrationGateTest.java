@@ -28,7 +28,7 @@ public class IntegrationGateTest {
         }finally{File[] children=root.listFiles();if(children!=null)for(File f:children)f.delete();root.delete();}
     }
     @Test public void savedQueueRetainsCompletedAndInterruptedStates() throws Exception {
-        Context context=InstrumentationRegistry.getInstrumentation().getContext();
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         JSONObject before=BatchStore.create(Arrays.asList(Uri.parse("content://test/input/1"),Uri.parse("content://test/input/2")),Uri.parse("content://test/folder"),NativeEngine.Mode.AUTO_MKV,1,true,true);
         JSONArray entries=before.getJSONArray("entries");
         entries.getJSONObject(0).put("state","DONE");
