@@ -52,8 +52,9 @@ final class NativeEngine {
             if(id!=null) FFmpegKit.cancel(id);
         }
         void check(){if(cancelled) throw new CancellationException();}
-        FFmpegSession execute(String[] args) throws Exception {
+        void execute(String[] args) throws Exception {
             check();
+            for(int i=0;i+1<args.length;i++)if(args[i].equals("-c:v")&&args[i+1].equals("libkvazaar")){HevcProcess.encode(this,args);return;}
             CountDownLatch done=new CountDownLatch(1);
             android.util.Log.i("VideoEngine","Start "+(args.length>0?args[args.length-1]:"command"));
             FFmpegSession session=FFmpegKit.executeWithArgumentsAsync(args,s->done.countDown());
@@ -65,7 +66,6 @@ final class NativeEngine {
             android.util.Log.i("VideoEngine","Complete "+session.getSessionId()+" rc="+session.getReturnCode());
             if(!ReturnCode.isSuccess(session.getReturnCode()))
                 throw new IllegalStateException("FFmpeg failed ("+session.getReturnCode()+"): "+tail(session.getOutput()));
-            return session;
         }
         static String tail(String s) { return s==null?"":s.substring(Math.max(0,s.length()-1600)); }
         JSONObject probe(File source) throws Exception {
