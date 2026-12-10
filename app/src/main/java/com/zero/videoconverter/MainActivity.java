@@ -26,7 +26,7 @@ public final class MainActivity extends Activity {
     private TextView status;
     private Spinner modes;
     private ProgressBar progress;
-    private Button pick, start, cancel, save;
+    private Button pick, start, cancel, save, software, batch;
     private boolean audioOutput, saving, destroyed;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -51,8 +51,8 @@ public final class MainActivity extends Activity {
         });
         ScrollView scroll = new ScrollView(this); scroll.addView(root);
         TextView title = new TextView(this); title.setText("Video Converter"); title.setTextSize(28); root.addView(title);
-        button(root,"More formats • FFmpeg",v -> startActivity(new Intent(this,NativeConvertActivity.class)));
-        button(root,"Batch conversion",v -> startActivity(new Intent(this,BatchActivity.class)));
+        software=button(root,"Convert & compress • more formats",v -> startActivity(new Intent(this,NativeConvertActivity.class)));
+        batch=button(root,"Batch conversion",v -> startActivity(new Intent(this,BatchActivity.class)));
         status = new TextView(this); status.setText("Choose local video or audio. Development build."); root.addView(status);
         pick = button(root,"Choose media",v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
     }
     private void controls() {
         boolean idle = transformer == null && !saving;
-        pick.setEnabled(idle); modes.setEnabled(idle); start.setEnabled(idle && source != null && completed == null);
+        software.setEnabled(idle);batch.setEnabled(idle);pick.setEnabled(idle); modes.setEnabled(idle); start.setEnabled(idle && source != null && completed == null);
         cancel.setEnabled(transformer != null); save.setEnabled(idle && completed != null);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {

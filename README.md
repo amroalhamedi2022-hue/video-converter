@@ -24,3 +24,5 @@ Pinned FFmpegKit maintained 8.1.7 LGPL full variant. More formats screen stages 
 Android experimental Smart compression checkbox for HEVC/VP9: sample-based candidate selection, full-file mean SSIM >= 0.98, strictly smaller result or reject. Not yet runtime-verified. VMAF remains desktop-only.
 
 Experimental sequential batch UI: multiple local files, a common preset, optional Smart SSIM, output folder via SAF, unique output names, failure isolation and queue cancellation. Activity-bound, no persistence or background execution yet.
+
+Experimental Auto MKV compares successful full-file quality-gated HEVC and VP9 encodes at the same requested mean SSIM threshold; chooses the smallest verified candidate (not a global optimum). Software only, can take substantially longer. Smart path has provisional 4K/120,000-frame budget. No automatic hardware/software routing yet.

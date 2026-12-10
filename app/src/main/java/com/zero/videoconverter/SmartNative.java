@@ -59,7 +59,7 @@ final class SmartNative {
         Result(int q,Score s){quality=q;score=s;}
     }
     static Result convert(NativeEngine.Job job,File source,File dest,NativeEngine.Mode mode,double threshold,Progress progress)throws Exception{
-        if(mode!=NativeEngine.Mode.HEVC&&mode!=NativeEngine.Mode.VP9)throw new IllegalArgumentException("Smart mode supports HEVC or VP9");
+        if(mode!=NativeEngine.Mode.HEVC&&mode!=NativeEngine.Mode.VP9&&mode!=NativeEngine.Mode.VP9_MKV)throw new IllegalArgumentException("Smart mode supports HEVC or VP9");
         if(!Double.isFinite(threshold)||threshold<=0||threshold>1||dest.exists())throw new IllegalArgumentException("Invalid smart request");
         JSONObject info=job.probe(source);NativeEngine.validateInput(info,mode);JSONObject v=video(info);
         if(v.optJSONObject("tags")!=null&&v.getJSONObject("tags").has("rotate"))throw new IllegalArgumentException("Rotated media requires another path");
@@ -68,6 +68,11 @@ final class SmartNative {
         double duration=v.optDouble("duration",Double.NaN);
         if(!Double.isFinite(duration))duration=info.getJSONObject("format").optDouble("duration",Double.NaN);
         if(!Double.isFinite(duration)||duration<=0)throw new IllegalArgumentException("Unknown video duration");
+        // Bound the FFprobe frame JSON workload until streaming comparison is implemented.
+        String[] rate=v.optString("avg_frame_rate","0/1").split("/");
+        double fps=rate.length==2?Double.parseDouble(rate[0])/Double.parseDouble(rate[1]):0;
+        if(!Double.isFinite(fps)||fps<=0||duration*fps>120000||v.getInt("width")>3840||v.getInt("height")>2160)
+            throw new IllegalArgumentException("Smart mode currently limited to 4K and approximately 120,000 frames; use manual conversion for larger media");
         double length=Math.min(2,duration);int count=duration<=2?1:3;
         File work=new File(dest.getParentFile(),"smart-"+UUID.randomUUID());if(!work.mkdir())throw new IOException("Cannot create sample directory");
         try{

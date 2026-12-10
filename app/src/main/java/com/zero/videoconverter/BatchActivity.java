@@ -66,8 +66,8 @@ public final class BatchActivity extends Activity {
     private void begin(){
         if(busy||inputs.isEmpty()||folder==null)return;
         final NativeEngine.Mode mode=(NativeEngine.Mode)modes.getSelectedItem();
-        final boolean adaptive=smart.isChecked(),reject=smaller.isChecked();final int q=quality.getSelectedItemPosition();
-        if(adaptive&&mode!=NativeEngine.Mode.HEVC&&mode!=NativeEngine.Mode.VP9){status.setText("Smart mode requires HEVC or VP9");return;}
+        final boolean adaptive=smart.isChecked()||mode==NativeEngine.Mode.AUTO_MKV,reject=smaller.isChecked();final int q=quality.getSelectedItemPosition();
+        if(adaptive&&!AutoCompression.isSmartMode(mode)){status.setText("Smart mode requires HEVC or VP9");return;}
         final List<Uri> tasks=new ArrayList<>(inputs);final Uri tree=folder;
         busy=true;stopped=false;log.setText("");progress.setMax(tasks.size());progress.setProgress(0);controls();
         new Thread(()->{
@@ -88,7 +88,7 @@ public final class BatchActivity extends Activity {
                         if(in==null)throw new IOException("Cannot read media");transfer(in,out,job);
                     }
                     update("File "+number+"/"+tasks.size()+" · converting");
-                    if(adaptive)SmartNative.convert(job,src,dest,mode,.98,m->update("File "+number+"/"+tasks.size()+" · "+m));
+                    if(adaptive)AutoCompression.convert(job,src,dest,mode,.98,m->update("File "+number+"/"+tasks.size()+" · "+m));
                     else job.convert(src,dest,mode,q,reject);
                     job.check();
                     Uri parent=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));

@@ -30,13 +30,13 @@ public final class NativeConvertActivity extends Activity {
             android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(p+b.left,p+b.top,p+b.right,p+b.bottom);return insets;
         });
         ScrollView scroll=new ScrollView(this);scroll.addView(root);
-        TextView title=new TextView(this);title.setText("FFmpeg • More formats");title.setTextSize(26);root.addView(title);
+        TextView title=new TextView(this);title.setText("Convert & compress");title.setTextSize(26);root.addView(title);
         status=new TextView(this);status.setText("Experimental local software conversion. Keep screen open.");root.addView(status);
         pick=button(root,"Choose local media",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1));
         mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(mode);
         quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High","Balanced","Small"}));quality.setSelection(1);root.addView(quality);
         smaller=new CheckBox(this);smaller.setText("Reject output if not smaller");root.addView(smaller);
-        smart=new CheckBox(this);smart.setText("Smart compression • HEVC/VP9 • SSIM ≥ 0.98");root.addView(smart);
+        smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9 • mean SSIM ≥ 0.98");root.addView(smart);
         start=button(root,"Convert",v->begin());
         progress=new ProgressBar(this);root.addView(progress);
         cancel=button(root,"Cancel",v->{if(job!=null){job.cancel();status.setText("Cancelling…");}});
@@ -85,7 +85,8 @@ public final class NativeConvertActivity extends Activity {
     private void begin(){
         if(busy||source==null)return;
         Uri input=source;NativeEngine.Mode selected=(NativeEngine.Mode)mode.getSelectedItem();
-        int q=quality.getSelectedItemPosition();boolean reject=smaller.isChecked();boolean adaptive=smart.isChecked();
+        int q=quality.getSelectedItemPosition();boolean reject=smaller.isChecked();boolean adaptive=smart.isChecked()||selected==NativeEngine.Mode.AUTO_MKV;
+        if(adaptive&&!AutoCompression.isSmartMode(selected)){status.setText("Choose HEVC, VP9 or Auto MKV for smart compression");return;}
         NativeEngine.Job active=new NativeEngine.Job();job=active;busy=true;controls();status.setText("Preparing local input and converting…");
         new Thread(()->{
             File dir=new File(getCacheDir(),"native-"+UUID.randomUUID());File src=new File(dir,"source.media");
@@ -97,8 +98,8 @@ public final class NativeConvertActivity extends Activity {
                     if(in==null)throw new IOException("Cannot read input");transfer(in,out,active);
                 }
                 String qualityReport="";
-                if(adaptive){SmartNative.Result r=SmartNative.convert(active,src,dest,selected,.98,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
-                    qualityReport=String.format(java.util.Locale.US," · SSIM mean %.4f, min %.4f, %d frames",r.score.mean,r.score.minimum,r.score.frames);
+                if(adaptive){AutoCompression.Result r=AutoCompression.convert(active,src,dest,selected,.98,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
+                    qualityReport=" · "+r.summary();
                 }else active.convert(src,dest,selected,q,reject);
                 final String report=qualityReport;
                 File finalFile=new File(getCacheDir(),"result-"+UUID.randomUUID()+"."+selected.extension);

@@ -14,6 +14,8 @@ final class NativeEngine {
         MP4_MPEG4("MP4 • MPEG-4 software","mp4","video/mp4","mpeg4",false,false),
         HEVC("MKV • HEVC software (Kvazaar)","mkv","video/x-matroska","libkvazaar",false,false),
         VP9("WebM • VP9 software","webm","video/webm","libvpx-vp9",false,false),
+        VP9_MKV("MKV • VP9 software","mkv","video/x-matroska","libvpx-vp9",false,false),
+        AUTO_MKV("MKV • Auto quality compression","mkv","video/x-matroska","auto",false,false),
         MP4_COPY("MP4 • stream copy","mp4","video/mp4","copy",false,true),
         MKV_COPY("MKV • stream copy","mkv","video/x-matroska","copy",false,true),
         MP3("MP3 • audio","mp3","audio/mpeg","libmp3lame",true,false),
@@ -113,7 +115,7 @@ final class NativeEngine {
         }
     }
     static String[] arguments(File source,File dest,Mode mode,int quality,JSONObject info) throws JSONException {
-        if(quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
+        if(mode==Mode.AUTO_MKV || quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
         ArrayList<String> a=new ArrayList<>(Arrays.asList("-nostdin","-hide_banner","-v","error","-xerror","-n",
             "-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,"-i",source.getAbsolutePath()));
         if(mode.audio){
@@ -124,7 +126,7 @@ final class NativeEngine {
         else {
             Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","4");
             if(mode==Mode.HEVC) Collections.addAll(a,"-qp",new String[]{"19","23","27"}[quality],"-preset","medium");
-            if(mode==Mode.VP9) {
+            if(mode==Mode.VP9 || mode==Mode.VP9_MKV) {
                 // libvpx profile 0 cannot signal RGB. Set an explicit compatible
                 // matrix; preserve a known YUV matrix instead of overriding it.
                 String matrix=SmartNative.video(info).optString("color_space","unknown");
@@ -134,7 +136,7 @@ final class NativeEngine {
                 Collections.addAll(a,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
             }
             if(mode==Mode.MP4_MPEG4) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
-            Collections.addAll(a,"-c:a",mode==Mode.VP9?"libopus":"aac","-b:a","192k");
+            Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":"aac","-b:a","192k");
         }
         if(mode.extension.equals("mp4")||mode.extension.equals("m4a")) Collections.addAll(a,"-movflags","+faststart");
         a.add(dest.getAbsolutePath());

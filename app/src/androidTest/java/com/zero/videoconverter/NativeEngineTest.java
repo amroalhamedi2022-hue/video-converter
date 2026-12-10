@@ -38,6 +38,18 @@ public class NativeEngineTest {
     @Test public void mpeg4()throws Exception{mode(NativeEngine.Mode.MP4_MPEG4,"mpeg4");}
     @Test public void vp9()throws Exception{mode(NativeEngine.Mode.VP9,"vp9");}
     @Test public void hevc()throws Exception{mode(NativeEngine.Mode.HEVC,"hevc");}
+    @Test public void vp9Mkv()throws Exception{mode(NativeEngine.Mode.VP9_MKV,"vp9");}
+    @Test public void autoCompression()throws Exception{
+        fixture(true,(root,job,src)->{
+            File dest=new File(root,"auto.mkv");
+            AutoCompression.Result r=AutoCompression.convert(job,src,dest,NativeEngine.Mode.AUTO_MKV,.90,s->{});
+            assertTrue(dest.isFile()&&dest.length()<src.length());
+            assertTrue(r.quality.score.mean>=.90);
+            assertEquals(24,r.quality.score.frames);
+            assertEquals(dest.length(),r.bytes);
+            assertTrue(r.mode==NativeEngine.Mode.HEVC||r.mode==NativeEngine.Mode.VP9_MKV);
+        });
+    }
     @Test public void smartCompression()throws Exception{
         fixture(true,(root,job,src)->{
             File dest=new File(root,"result.webm");
