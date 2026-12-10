@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 final class HevcProcess {
-    static void encode(NativeEngine.Job job,String[] args)throws Exception{
+    static synchronized void encode(NativeEngine.Job job,String[] args)throws Exception{
         if(Looper.myLooper()==Looper.getMainLooper())throw new IllegalStateException("HEVC must run off the UI thread");
         Context context=EngineApplication.context();
         CountDownLatch connected=new CountDownLatch(1),answered=new CountDownLatch(1),dead=new CountDownLatch(1);

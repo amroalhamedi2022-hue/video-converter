@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
-@UnstableApi
+@androidx.annotation.OptIn(markerClass=UnstableApi.class)
 final class ConversionRouter {
     static boolean system(NativeEngine.Mode mode){
         return mode==NativeEngine.Mode.MP4_FAST||mode==NativeEngine.Mode.MP4_H264||mode==NativeEngine.Mode.MP4_HEVC;
