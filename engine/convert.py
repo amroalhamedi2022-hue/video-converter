@@ -80,7 +80,7 @@ def convert(source, output, codec="hevc", quality="balanced", audio_only=False, 
         after = probe(intermediate)
         if not any(s.get("codec_type") == ("audio" if audio_only else "video") for s in after["streams"]):
             raise RuntimeError("Missing required output track")
-        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(intermediate), "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"], check=True)
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(intermediate), "-map", "0:v?", "-map", "0:a?", "-fps_mode:v", "passthrough", "-enc_time_base:v", "demux", "-f", "null", "-"], check=True)
         if smaller_only and intermediate.stat().st_size >= source.stat().st_size:
             raise ValueError("Output not smaller; source retained")
         # Atomic no-overwrite publication on filesystems supporting hard links.
