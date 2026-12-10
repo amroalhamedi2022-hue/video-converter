@@ -30,3 +30,5 @@ Experimental Auto MKV compares successful full-file quality-gated HEVC and VP9 e
 Queue persistence update: SAF permissions and queue state persisted, explicit resume after interruption, foreground media-processing service while leaving screen. Interrupted publishing is flagged rather than automatically duplicated. Experimental new formats ALAC/AIFF/AC3/WMA/AVI/MOV/TS copy; test outcomes pending. Do not claim crash fixed until the new native run passes.
 
 HandBrake benchmark: `python3 -m scripts.benchmark input.mkv --codec h264 --output report.json` (requires HandBrakeCLI and FFmpeg). Reports actual bytes, SSIM and elapsed time; not a matched-quality or mobile performance comparison.
+
+Unified single/batch ConversionRouter: system H.264/HEVC MP4 modes, automatic fast MP4 checks hardware HEVC capability, tries supported system codecs, then software HEVC MP4. Strict requested codec and dimensions checked for system outputs, full decode and optional smaller-only gate. Bitrate presets are provisional, not quality equivalence. Real-device validation pending.

@@ -72,8 +72,7 @@ public final class BatchService extends Service {
                         if(in==null)throw new IOException("Cannot open input");transfer(in,out,job);
                     }
                     update(q,"File "+(i+1)+"/"+entries.length()+" · converting");
-                    if(q.getBoolean("smart")||mode==NativeEngine.Mode.AUTO_MKV)AutoCompression.convert(job,src,dest,mode,.98,msg->{});
-                    else job.convert(src,dest,mode,q.getInt("quality"),q.getBoolean("smaller"));
+                    ConversionRouter.convert(this,job,src,dest,mode,q.getInt("quality"),q.getBoolean("smart"),q.getBoolean("smaller"),msg->{});
                     job.check();
                     e.put("state","PUBLISHING");update(q,"File "+(i+1)+"/"+entries.length()+" · saving");
                     created=DocumentsContract.createDocument(getContentResolver(),parent,mode.mime,e.getString("name"));

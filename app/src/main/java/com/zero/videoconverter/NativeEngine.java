@@ -11,6 +11,10 @@ final class NativeEngine {
     // Avoid playlist, concat, network and other nested-input demuxers.
     static final String FORMATS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,mp3,aac,wav,flac,ogg,opus,aiff,amr,ac3,eac3,dts,ape,au,caf,wv";
     enum Mode {
+        MP4_FAST("MP4 • Auto fast conversion","mp4","video/mp4","system-auto",false,false),
+        MP4_H264("MP4 • H.264 system codec","mp4","video/mp4","system-h264",false,false),
+        MP4_HEVC("MP4 • HEVC system codec","mp4","video/mp4","system-hevc",false,false),
+        HEVC_MP4("MP4 • HEVC software","mp4","video/mp4","libkvazaar",false,false),
         MP4_MPEG4("MP4 • MPEG-4 software","mp4","video/mp4","mpeg4",false,false),
         HEVC("MKV • HEVC software (Kvazaar)","mkv","video/x-matroska","libkvazaar",false,false),
         VP9("WebM • VP9 software","webm","video/webm","libvpx-vp9",false,false),
@@ -84,6 +88,9 @@ final class NativeEngine {
             JSONObject before=probe(source);
             validateInput(before,mode);
             execute(arguments(source,dest,mode,quality,before));
+            verifyOutput(source,dest,mode,before,smallerOnly);
+        }
+        void verifyOutput(File source,File dest,Mode mode,JSONObject before,boolean smallerOnly)throws Exception{
             JSONObject after=probe(dest);
             if(!dest.isFile() || dest.length()==0 || !hasTrack(after,mode.audio?"audio":"video"))
                 throw new IllegalStateException("Output is missing the required track");
@@ -124,7 +131,7 @@ final class NativeEngine {
         }
     }
     static String[] arguments(File source,File dest,Mode mode,int quality,JSONObject info) throws JSONException {
-        if(mode==Mode.AUTO_MKV || quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
+        if(mode==Mode.AUTO_MKV || mode==Mode.MP4_FAST || mode==Mode.MP4_H264 || mode==Mode.MP4_HEVC || quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
         ArrayList<String> a=new ArrayList<>(Arrays.asList("-nostdin","-hide_banner","-v","error","-xerror","-n",
             "-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,"-i",source.getAbsolutePath()));
         if(mode.audio){
@@ -134,7 +141,7 @@ final class NativeEngine {
         } else if(mode.copy) Collections.addAll(a,"-map","0","-c","copy");
         else {
             Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","2");
-            if(mode==Mode.HEVC) Collections.addAll(a,"-b:v","0","-kvazaar-params","preset=medium,threads=2,owf=0,qp="+new String[]{"19","23","27"}[quality]);
+            if(mode==Mode.HEVC||mode==Mode.HEVC_MP4) Collections.addAll(a,"-b:v","0","-kvazaar-params","preset=medium,threads=2,owf=0,qp="+new String[]{"19","23","27"}[quality]);
             if(mode==Mode.VP9 || mode==Mode.VP9_MKV) {
                 // libvpx profile 0 cannot signal RGB. Set an explicit compatible
                 // matrix; preserve a known YUV matrix instead of overriding it.
@@ -147,6 +154,7 @@ final class NativeEngine {
             if(mode==Mode.MP4_MPEG4||mode==Mode.AVI||mode==Mode.MOV) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
             Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":mode==Mode.AVI?"libmp3lame":"aac","-b:a","192k");
         }
+        if(mode==Mode.HEVC_MP4)Collections.addAll(a,"-tag:v","hvc1");
         if(mode.extension.equals("mp4")||mode.extension.equals("m4a")||mode.extension.equals("mov")) Collections.addAll(a,"-movflags","+faststart");
         a.add(dest.getAbsolutePath());
         return a.toArray(new String[0]);

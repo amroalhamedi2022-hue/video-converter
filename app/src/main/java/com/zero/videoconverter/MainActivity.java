@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
         });
         ScrollView scroll = new ScrollView(this); scroll.addView(root);
         TextView title = new TextView(this); title.setText("Video Converter"); title.setTextSize(28); root.addView(title);
-        software=button(root,"Convert & compress • more formats",v -> startActivity(new Intent(this,NativeConvertActivity.class)));
+        software=button(root,"Convert & compress • all engines",v -> startActivity(new Intent(this,NativeConvertActivity.class)));
         batch=button(root,"Batch conversion",v -> startActivity(new Intent(this,BatchActivity.class)));
         status = new TextView(this); status.setText("Choose local video or audio. Development build."); root.addView(status);
         pick = button(root,"Choose media",v -> {

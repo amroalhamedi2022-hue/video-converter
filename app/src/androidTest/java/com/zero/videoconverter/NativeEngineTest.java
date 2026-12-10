@@ -45,6 +45,11 @@ public class NativeEngineTest {
     @Test public void wma()throws Exception{mode(NativeEngine.Mode.WMA,"wmav2");}
     @Test public void avi()throws Exception{mode(NativeEngine.Mode.AVI,"mpeg4");}
     @Test public void mov()throws Exception{mode(NativeEngine.Mode.MOV,"mpeg4");}
+    @Test public void systemBitratePlanner(){
+        assertTrue(ConversionRouter.bitrate(1920,1080,30,0,false)>ConversionRouter.bitrate(1920,1080,30,2,false));
+        assertTrue(ConversionRouter.bitrate(1920,1080,30,1,false)>ConversionRouter.bitrate(1920,1080,30,1,true));
+    }
+    @Test public void hevcMp4()throws Exception{mode(NativeEngine.Mode.HEVC_MP4,"hevc");}
     @Test public void smartHevc()throws Exception{
         fixture(true,(root,job,src)->{
             File dest=new File(root,"smart-hevc.mkv");

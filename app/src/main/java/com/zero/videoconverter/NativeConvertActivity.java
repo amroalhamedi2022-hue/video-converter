@@ -99,9 +99,7 @@ public final class NativeConvertActivity extends Activity {
                     if(in==null)throw new IOException("Cannot read input");transfer(in,out,active);
                 }
                 String qualityReport="";
-                if(adaptive){AutoCompression.Result r=AutoCompression.convert(active,src,dest,selected,.98,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
-                    qualityReport=" · "+r.summary();
-                }else active.convert(src,dest,selected,q,reject);
+                qualityReport=" · "+ConversionRouter.convert(this,active,src,dest,selected,q,adaptive,reject,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
                 final String report=qualityReport;
                 File finalFile=new File(getCacheDir(),"result-"+UUID.randomUUID()+"."+selected.extension);
                 if(!dest.renameTo(finalFile))throw new IOException("Cannot publish private output");
