@@ -1,0 +1,26 @@
+name: HandBrake reference benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/benchmark.py'
+      - '.github/workflows/benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg handbrake-cli
+      - name: Generate deterministic synthetic test video
+        run: ffmpeg -v error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 4 -c:v ffv1 -pix_fmt yuv420p -c:a pcm_s16le fixture.mkv
+      - name: Compare H.264
+        run: python3 -m scripts.benchmark fixture.mkv --codec h264 --output h264-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-report
+          path: '*-report.json'
+          if-no-files-found: warn
