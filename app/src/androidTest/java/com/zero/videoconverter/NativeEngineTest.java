@@ -15,7 +15,7 @@ public class NativeEngineTest {
         File root=new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir(),"test-"+UUID.randomUUID());
         assertTrue(root.mkdir());File src=new File(root,"source.mkv");NativeEngine.Job job=new NativeEngine.Job();
         try {
-            job.execute(new String[]{"-nostdin","-v","error","-f","lavfi","-i","testsrc2=size=160x120:rate=24","-f","lavfi","-i","sine=frequency=440","-t","1","-pix_fmt","yuv420p","-c:v",lossless?"ffv1":"mpeg4","-c:a","aac",src.getAbsolutePath()});
+            job.execute(new String[]{"-nostdin","-v","error","-f","lavfi","-i","testsrc2=size=160x120:rate=24","-f","lavfi","-i","sine=frequency=440","-t","1","-pix_fmt","yuv420p","-colorspace","smpte170m","-c:v",lossless?"ffv1":"mpeg4","-c:a","aac",src.getAbsolutePath()});
             check.run(root,job,src);
         }finally{File[] f=root.listFiles();if(f!=null)for(File x:f)x.delete();root.delete();}
     }

@@ -84,7 +84,7 @@ final class NativeEngine {
                 throw new IllegalStateException("Stream copy lost tracks");
             execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe",
                 "-format_whitelist",FORMATS,"-i",dest.getAbsolutePath(),"-map","0:v?","-map","0:a?",
-                "-fps_mode:v","passthrough","-enc_time_base:v","demux","-f","null","-"});
+                "-fps_mode:v","passthrough","-enc_time_base:v","1:1000000","-f","null","-"});
             if(smallerOnly && dest.length()>=source.length()) throw new IllegalStateException("Result is not smaller than the original");
             check();
         }
@@ -125,15 +125,15 @@ final class NativeEngine {
         } else if(mode.copy) Collections.addAll(a,"-map","0","-c","copy");
         else {
             Collections.addAll(a,"-map","0:V:0","-map","0:a?","-c:v",mode.encoder,"-fps_mode:v","passthrough","-threads:v","4");
-            if(mode==Mode.HEVC) Collections.addAll(a,"-qp",new String[]{"19","23","27"}[quality],"-preset","medium");
+            if(mode==Mode.HEVC) Collections.addAll(a,"-b:v","0","-kvazaar-params","preset=medium,qp="+new String[]{"19","23","27"}[quality]);
             if(mode==Mode.VP9 || mode==Mode.VP9_MKV) {
                 // libvpx profile 0 cannot signal RGB. Set an explicit compatible
                 // matrix; preserve a known YUV matrix instead of overriding it.
                 String matrix=SmartNative.video(info).optString("color_space","unknown");
-                if(matrix.equals("unknown")||matrix.equals("unspecified")||matrix.isEmpty()) matrix="bt709";
+                if(matrix.equals("unknown")||matrix.equals("unspecified")||matrix.equals("gbr")||matrix.isEmpty()) matrix=SmartNative.video(info).optInt("height")>576?"bt709":"smpte170m";
                 if(!Arrays.asList("bt709","bt470bg","smpte170m","smpte240m","bt2020nc","bt2020c").contains(matrix))
                     throw new IllegalArgumentException("Unsupported VP9 color matrix: "+matrix);
-                Collections.addAll(a,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
+                Collections.addAll(a,"-vf","setparams=colorspace="+matrix,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
             }
             if(mode==Mode.MP4_MPEG4) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
             Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":"aac","-b:a","192k");

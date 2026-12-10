@@ -41,7 +41,7 @@ final class SmartNative {
         try{
             job.execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-i",output.getAbsolutePath(),
                 "-protocol_whitelist","file,pipe","-format_whitelist",NativeEngine.FORMATS,"-i",reference.getAbsolutePath(),"-filter_complex",filter,
-                "-map","[v]","-an","-fps_mode","passthrough","-enc_time_base:v","filter","-f","null","-"});
+                "-map","[v]","-an","-fps_mode","passthrough","-enc_time_base:v","1:1000","-f","null","-"});
             int count=0;double total=0,min=1;
             try(BufferedReader reader=new BufferedReader(new FileReader(stats))){
                 String line;while((line=reader.readLine())!=null){
