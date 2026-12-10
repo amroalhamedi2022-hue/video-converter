@@ -20,12 +20,14 @@ def probe(path):
     raw = subprocess.check_output(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(Path(path).resolve())])
     return json.loads(raw)
 
-def command(source, output, codec="hevc", quality="balanced", audio_only=False, copy=False):
+def command(source, output, codec="hevc", quality="balanced", audio_only=False, copy=False, crf=None):
     source, output = Path(source).resolve(), Path(output).resolve()
     ext = output.suffix.lower().lstrip(".")
     if source == output:
         raise ValueError("Source and output must differ")
     args = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror", "-n", "-i", str(source)]
+    if crf is not None and (audio_only or copy or not isinstance(crf, int) or not 0 <= crf <= 51):
+        raise ValueError("Explicit CRF requires video re-encoding and a value in 0..51")
     if audio_only:
         if ext not in AUDIO:
             raise ValueError("Unsupported audio container")
@@ -40,7 +42,7 @@ def command(source, output, codec="hevc", quality="balanced", audio_only=False, 
         if codec not in VIDEO.get(ext, set()) or quality not in QUALITY:
             raise ValueError("Unsupported container/codec/quality combination")
         encoder, crfs, preset = PRESETS[codec]
-        args += ["-map", "0:V:0", "-map", "0:a?", "-c:v", encoder, "-crf", str(crfs[QUALITY[quality]])]
+        args += ["-map", "0:V:0", "-map", "0:a?", "-c:v", encoder, "-crf", str(crfs[QUALITY[quality]] if crf is None else crf), "-fps_mode:v", "passthrough"]
         if preset is not None:
             args += ["-preset", preset]
         if codec == "vp9":
@@ -57,7 +59,7 @@ def command(source, output, codec="hevc", quality="balanced", audio_only=False, 
         args += ["-movflags", "+faststart"]
     return args + [str(output)]
 
-def convert(source, output, codec="hevc", quality="balanced", audio_only=False, copy=False, smaller_only=False):
+def convert(source, output, codec="hevc", quality="balanced", audio_only=False, copy=False, smaller_only=False, crf=None):
     source, output = Path(source).resolve(), Path(output).resolve()
     if source == output or output.exists():
         raise FileExistsError("Refusing to overwrite source or existing output")
@@ -76,7 +78,7 @@ def convert(source, output, codec="hevc", quality="balanced", audio_only=False, 
             raise ValueError("Multiple video tracks not supported by reference encoder")
     with tempfile.TemporaryDirectory(prefix=".video-converter-", dir=output.parent) as temp:
         intermediate = Path(temp) / output.name
-        subprocess.run(command(source, intermediate, codec, quality, audio_only, copy), check=True)
+        subprocess.run(command(source, intermediate, codec, quality, audio_only, copy, crf), check=True)
         after = probe(intermediate)
         if not any(s.get("codec_type") == ("audio" if audio_only else "video") for s in after["streams"]):
             raise RuntimeError("Missing required output track")

@@ -13,3 +13,7 @@ Android: JDK 17, SDK 35, Gradle 8.9; `gradle :app:assembleDebug`. Debug artifact
 ## Next gates
 Native FFmpeg integration and licensing review, HDR/color and all-track preservation, sample-based quality search, persistent queue and foreground media-processing service, device benchmarking, signed release.
 No source files from HandBrake copied. See docs/ENGINEERING.md.
+
+## Experimental smart compression (desktop reference)
+`python3 -m engine.smart input.mp4 output.mkv --codec hevc --metric ssim --threshold 0.98`
+The engine samples multiple positions, chooses a measured candidate, verifies the complete result, and refuses publication if it is larger or below the selected mean threshold. VMAF is opt-in and requires an FFmpeg build with libvmaf. SSIM is not a proof of visual or mathematical equivalence. Currently restricted to progressive SDR 8-bit 4:2:0 single-video inputs.
