@@ -47,10 +47,13 @@ def video_info(path):
         raise ValueError("Invalid frame rate")
     return v, duration
 
-def count_frames(path):
-    result = run(["ffprobe","-v","error","-select_streams","v:0","-count_frames",
-                  "-show_entries","stream=nb_read_frames","-of","json",str(Path(path).resolve())])
-    return int(json.loads(result.stdout)["streams"][0]["nb_read_frames"])
+def frame_times(path):
+    result = run(["ffprobe","-v","error","-select_streams","v:0","-show_frames",
+                  "-show_entries","frame=best_effort_timestamp_time","-of","json",str(Path(path).resolve())])
+    values = [float(f["best_effort_timestamp_time"]) for f in json.loads(result.stdout)["frames"]]
+    if not values or not all(math.isfinite(v) for v in values):
+        raise ValueError("Missing frame timestamps")
+    return [v-values[0] for v in values]
 
 def compare(reference, distorted, metric="ssim"):
     reference, distorted = Path(reference).resolve(), Path(distorted).resolve()
@@ -58,22 +61,27 @@ def compare(reference, distorted, metric="ssim"):
     dv, _ = video_info(distorted)
     if (rv["width"],rv["height"]) != (dv["width"],dv["height"]):
         raise ValueError("Dimensions differ")
-    expected = count_frames(reference)
-    if expected <= 0 or count_frames(distorted) != expected:
+    ref_times, out_times = frame_times(reference), frame_times(distorted)
+    expected = len(ref_times)
+    if len(out_times) != expected:
         raise ValueError("Frame count mismatch")
+    if any(abs(a-b) > .0025 for a,b in zip(ref_times,out_times)):
+        raise ValueError("Frame timing mismatch beyond 2.5 ms")
+    # Different container timebases round timestamps slightly differently.
+    # After independently validating frame timing, pair by decoded frame index.
     if metric not in {"ssim","vmaf"}:
         raise ValueError("Unknown quality metric")
     with tempfile.TemporaryDirectory(prefix="quality-") as work:
-        common = "[0:v:0]settb=AVTB,setpts=PTS-STARTPTS[a];[1:v:0]settb=AVTB,setpts=PTS-STARTPTS[b];[a][b]"
+        common = "[0:v:0]settb=1/1000,setpts=N*40[a];[1:v:0]settb=1/1000,setpts=N*40[b];[a][b]"
         filter_name = "ssim=stats_file=frames.log:shortest=1:repeatlast=0" if metric == "ssim" else "libvmaf=log_fmt=json:log_path=frames.json:shortest=1:repeatlast=0"
         run(["ffmpeg","-nostdin","-v","error","-xerror","-i",str(distorted),"-i",str(reference),
-             "-filter_complex",common+filter_name+"[v]","-map","[v]","-an","-fps_mode","passthrough","-f","null","-"], cwd=work)
+             "-filter_complex",common+filter_name+"[v]","-map","[v]","-an","-fps_mode","passthrough","-enc_time_base:v","filter","-f","null","-"], cwd=work)
         if metric == "ssim":
             values = [float(x) for x in re.findall(r"All:([0-9.]+)", (Path(work)/"frames.log").read_text())]
         else:
             values = [float(f["metrics"]["vmaf"]) for f in json.loads((Path(work)/"frames.json").read_text())["frames"]]
         if len(values) != expected or not all(math.isfinite(v) for v in values):
-            raise ValueError("Quality metric did not cover all frames")
+            raise ValueError(f"Quality metric coverage: {len(values)} of {expected} frames")
         return {"mean": sum(values)/len(values), "minimum":min(values), "frames":expected}
 
 def choose_candidate(results, threshold):
@@ -117,7 +125,7 @@ def smart_convert(source, output, codec="hevc", metric="ssim", threshold=None, c
                 total += trial.stat().st_size
                 trial.unlink()
             results.append({"crf":crf,"worst_sample_mean":min(scores),"sample_bytes":total})
-        selected = choose_candidate(results,threshold)
+        choose_candidate(results,threshold)
         # Retry other passing candidates if the full video differs from samples.
         ranked = sorted((x for x in results if x["worst_sample_mean"] >= threshold),key=lambda x:x["sample_bytes"])
         failures = []
