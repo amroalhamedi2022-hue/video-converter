@@ -59,7 +59,7 @@ final class SmartNative {
         Result(int q,Score s){quality=q;score=s;}
     }
     static Result convert(NativeEngine.Job job,File source,File dest,NativeEngine.Mode mode,double threshold,Progress progress)throws Exception{
-        if(mode!=NativeEngine.Mode.HEVC&&mode!=NativeEngine.Mode.VP9&&mode!=NativeEngine.Mode.VP9_MKV)throw new IllegalArgumentException("Smart mode supports HEVC or VP9");
+        if(mode!=NativeEngine.Mode.HEVC&&mode!=NativeEngine.Mode.VP9&&mode!=NativeEngine.Mode.VP9_MKV&&mode!=NativeEngine.Mode.AV1)throw new IllegalArgumentException("Smart mode supports HEVC, VP9 or AV1");
         if(!Double.isFinite(threshold)||threshold<=0||threshold>1||dest.exists())throw new IllegalArgumentException("Invalid smart request");
         JSONObject info=job.probe(source);NativeEngine.validateInput(info,mode);JSONObject v=video(info);
         if(v.optJSONObject("tags")!=null&&v.getJSONObject("tags").has("rotate"))throw new IllegalArgumentException("Rotated media requires another path");

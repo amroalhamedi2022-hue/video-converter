@@ -34,7 +34,7 @@ public final class BatchActivity extends Activity {
         choose=button(root,"Choose output folder",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),2));
         modes=new Spinner(this);modes.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(modes);
         quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High","Balanced","Small"}));quality.setSelection(1);root.addView(quality);
-        smart=new CheckBox(this);smart.setText("Smart HEVC/VP9 (SSIM 0.98)");root.addView(smart);
+        smart=new CheckBox(this);smart.setText("Smart HEVC/VP9/AV1 (SSIM 0.98)");root.addView(smart);
         smaller=new CheckBox(this);smaller.setText("Reject larger outputs");root.addView(smaller);
         start=button(root,"Create new queue",v->newQueue());
         resume=button(root,"Resume saved queue",v->launch());
@@ -87,7 +87,7 @@ public final class BatchActivity extends Activity {
         if(BatchService.running||inputs.isEmpty()||folder==null)return;
         NativeEngine.Mode mode=(NativeEngine.Mode)modes.getSelectedItem();
         boolean adaptive=smart.isChecked()||mode==NativeEngine.Mode.AUTO_MKV;
-        if(adaptive&&!AutoCompression.isSmartMode(mode)){status.setText("Smart mode requires HEVC or VP9");return;}
+        if(adaptive&&!AutoCompression.isSmartMode(mode)){status.setText("Smart mode requires HEVC, VP9 or AV1");return;}
         try{
             JSONObject previous=BatchStore.read(this);
             if(previous!=null){new android.app.AlertDialog.Builder(this).setMessage("Replace the saved queue? Completed output files will remain.").setNegativeButton("Cancel",null)

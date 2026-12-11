@@ -36,7 +36,7 @@ public final class NativeConvertActivity extends Activity {
         mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(mode);
         quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High","Balanced","Small"}));quality.setSelection(1);root.addView(quality);
         smaller=new CheckBox(this);smaller.setText("Reject output if not smaller");root.addView(smaller);
-        smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9 • mean SSIM ≥ 0.98");root.addView(smart);
+        smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9/AV1 • mean SSIM ≥ 0.98");root.addView(smart);
         start=button(root,"Convert",v->begin());
         progress=new ProgressBar(this);root.addView(progress);
         cancel=button(root,"Cancel",v->{if(job!=null){job.cancel();status.setText("Cancelling…");}});
@@ -87,7 +87,7 @@ public final class NativeConvertActivity extends Activity {
         if(busy||source==null)return;
         Uri input=source;NativeEngine.Mode selected=(NativeEngine.Mode)mode.getSelectedItem();
         int q=quality.getSelectedItemPosition();boolean reject=smaller.isChecked();boolean adaptive=smart.isChecked()||selected==NativeEngine.Mode.AUTO_MKV;
-        if(adaptive&&!AutoCompression.isSmartMode(selected)){status.setText("Choose HEVC, VP9 or Auto MKV for smart compression");return;}
+        if(adaptive&&!AutoCompression.isSmartMode(selected)){status.setText("Choose HEVC, VP9, AV1 or Auto MKV for smart compression");return;}
         NativeEngine.Job active=new NativeEngine.Job();job=active;busy=true;controls();status.setText("Preparing local input and converting…");
         new Thread(()->{
             File dir=new File(getCacheDir(),"native-"+UUID.randomUUID());File src=new File(dir,"source.media");

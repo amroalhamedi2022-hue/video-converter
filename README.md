@@ -36,3 +36,5 @@ Unified single/batch ConversionRouter: system H.264/HEVC MP4 modes, automatic fa
 HEVC software encoder is now routed to a separate single-use Android process because repeat Kvazaar commands triggered a native mutex abort. Binder death returns a conversion error instead of crashing the main process. Verification pending.
 
 Verified checkpoint: 17 host + 27 Android tests passed at da34d1e. Added experimental media tools (trim, merge two compatible files, rotate left/right, mute via stream copy, PNG frame) and AV1 MKV software conversion; new runtime verification pending. Trim/join re-encode and drop stale chapter timing. Editing screen is not the final design.
+
+Stable checkpoint c20a21c: Verify 48724921539 and Android runtime 48724921508 passed (17 host, 34 Android). New MKV software compression preserves audio/subtitles/attachments via stream copy and checks track properties, language, forced flags and chapter timing; AV1 Smart is opt-in. Auto MKV remains HEVC/VP9, with same audio stream copy for both. HDR-tagged 10-bit MKV remux verification is added; HDR re-encoding remains explicitly rejected. New tests pending.

@@ -13,10 +13,10 @@ final class AutoCompression {
         String summary(){return String.format(Locale.US,"%s · SSIM %.4f (min %.4f) · %d bytes",mode.encoder,quality.score.mean,quality.score.minimum,bytes);}
     }
     static boolean isSmartMode(NativeEngine.Mode mode){
-        return mode==NativeEngine.Mode.HEVC||mode==NativeEngine.Mode.VP9||mode==NativeEngine.Mode.VP9_MKV||mode==NativeEngine.Mode.AUTO_MKV;
+        return mode==NativeEngine.Mode.HEVC||mode==NativeEngine.Mode.VP9||mode==NativeEngine.Mode.VP9_MKV||mode==NativeEngine.Mode.AV1||mode==NativeEngine.Mode.AUTO_MKV;
     }
     static Result convert(NativeEngine.Job job,File source,File dest,NativeEngine.Mode mode,double threshold,SmartNative.Progress progress)throws Exception{
-        if(!isSmartMode(mode))throw new IllegalArgumentException("Select HEVC, VP9 or Auto MKV");
+        if(!isSmartMode(mode))throw new IllegalArgumentException("Select HEVC, VP9, AV1 or Auto MKV");
         if(source.equals(dest)||dest.exists())throw new IOException("Refusing to overwrite output");
         if(mode!=NativeEngine.Mode.AUTO_MKV){
             SmartNative.Result result=SmartNative.convert(job,source,dest,mode,threshold,progress);
