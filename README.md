@@ -34,3 +34,5 @@ HandBrake benchmark: `python3 -m scripts.benchmark input.mkv --codec h264 --outp
 Unified single/batch ConversionRouter: system H.264/HEVC MP4 modes, automatic fast MP4 checks hardware HEVC capability, tries supported system codecs, then software HEVC MP4. Strict requested codec and dimensions checked for system outputs, full decode and optional smaller-only gate. Bitrate presets are provisional, not quality equivalence. Real-device validation pending.
 
 HEVC software encoder is now routed to a separate single-use Android process because repeat Kvazaar commands triggered a native mutex abort. Binder death returns a conversion error instead of crashing the main process. Verification pending.
+
+Verified checkpoint: 17 host + 27 Android tests passed at da34d1e. Added experimental media tools (trim, merge two compatible files, rotate left/right, mute via stream copy, PNG frame) and AV1 MKV software conversion; new runtime verification pending. Trim/join re-encode and drop stale chapter timing. Editing screen is not the final design.

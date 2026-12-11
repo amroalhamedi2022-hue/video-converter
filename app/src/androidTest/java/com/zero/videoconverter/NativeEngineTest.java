@@ -38,6 +38,7 @@ public class NativeEngineTest {
     @Test public void mpeg4()throws Exception{mode(NativeEngine.Mode.MP4_MPEG4,"mpeg4");}
     @Test public void vp9()throws Exception{mode(NativeEngine.Mode.VP9,"vp9");}
     @Test public void hevc()throws Exception{mode(NativeEngine.Mode.HEVC,"hevc");}
+    @Test public void av1()throws Exception{mode(NativeEngine.Mode.AV1,"av1");}
     @Test public void vp9Mkv()throws Exception{mode(NativeEngine.Mode.VP9_MKV,"vp9");}
     @Test public void alac()throws Exception{mode(NativeEngine.Mode.ALAC,"alac");}
     @Test public void aiff()throws Exception{mode(NativeEngine.Mode.AIFF,"pcm_s16be");}

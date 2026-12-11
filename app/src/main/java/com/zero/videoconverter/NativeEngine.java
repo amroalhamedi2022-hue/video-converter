@@ -18,6 +18,7 @@ final class NativeEngine {
         MP4_MPEG4("MP4 • MPEG-4 software","mp4","video/mp4","mpeg4",false,false),
         HEVC("MKV • HEVC software (Kvazaar)","mkv","video/x-matroska","libkvazaar",false,false),
         VP9("WebM • VP9 software","webm","video/webm","libvpx-vp9",false,false),
+        AV1("MKV • AV1 software (experimental)","mkv","video/x-matroska","libaom-av1",false,false),
         VP9_MKV("MKV • VP9 software","mkv","video/x-matroska","libvpx-vp9",false,false),
         AUTO_MKV("MKV • Auto quality compression","mkv","video/x-matroska","auto",false,false),
         MP4_COPY("MP4 • stream copy","mp4","video/mp4","copy",false,true),
@@ -151,6 +152,7 @@ final class NativeEngine {
                     throw new IllegalArgumentException("Unsupported VP9 color matrix: "+matrix);
                 Collections.addAll(a,"-vf","setparams=colorspace="+matrix,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
             }
+            if(mode==Mode.AV1) Collections.addAll(a,"-pix_fmt","yuv420p","-crf",new String[]{"24","30","36"}[quality],"-b:v","0","-cpu-used","6");
             if(mode==Mode.MP4_MPEG4||mode==Mode.AVI||mode==Mode.MOV) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
             Collections.addAll(a,"-c:a",(mode==Mode.VP9 || mode==Mode.VP9_MKV)?"libopus":mode==Mode.AVI?"libmp3lame":"aac","-b:a","192k");
         }
