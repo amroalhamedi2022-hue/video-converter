@@ -67,12 +67,21 @@ public final class NativeConvertActivity extends Activity {
             }catch(IOException ignored){}
             new android.app.AlertDialog.Builder(this).setTitle("Open-source components").setMessage(notice).setPositiveButton("Close",null).show();
         });
+        mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> parent,View v,int pos,long id){controls();}
+            public void onNothingSelected(AdapterView<?> parent){}
+        });
         setContentView(scroll);controls();
     }
     private Button button(LinearLayout r,String label,View.OnClickListener f){Button b=new Button(this);b.setText(label);b.setOnClickListener(f);r.addView(b);return b;}
     private void controls(){
         pick.setEnabled(!busy);start.setEnabled(!busy&&source!=null&&completed==null);
-        mode.setEnabled(!busy);quality.setEnabled(!busy);smaller.setEnabled(!busy);smart.setEnabled(!busy);
+        NativeEngine.Mode selected=(NativeEngine.Mode)mode.getSelectedItem();
+        boolean size=selected==NativeEngine.Mode.TARGET_MKV,auto=selected==NativeEngine.Mode.AUTO_MKV;
+        boolean eligible=selected!=null&&AutoCompression.isSmartMode(selected);
+        if(!eligible&&!busy)smart.setChecked(false);
+        target.setVisibility(size?View.VISIBLE:View.GONE);smart.setVisibility(eligible&&!auto?View.VISIBLE:View.GONE);
+        mode.setEnabled(!busy);quality.setEnabled(!busy&&!size&&selected!=null&&!selected.copy);smaller.setEnabled(!busy);smart.setEnabled(!busy);
         target.setEnabled(!busy);cancel.setEnabled(job!=null);save.setEnabled(!busy&&completed!=null);progress.setVisibility(busy?View.VISIBLE:View.GONE);
     }
     @Override protected void onActivityResult(int req,int result,Intent data){

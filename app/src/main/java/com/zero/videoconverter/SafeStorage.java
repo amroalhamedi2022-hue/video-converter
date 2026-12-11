@@ -25,7 +25,7 @@ final class SafeStorage {
             requireSpace(free(parent),Math.max(0,expected));
             if(!dest.createNewFile())throw new IOException("Cannot create temporary input");
             owned=true;
-            try(InputStream in=new FileInputStream(fd.getFileDescriptor());OutputStream out=new FileOutputStream(dest)){
+            try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(fd.getFileDescriptor()));OutputStream out=new FileOutputStream(dest)){
                 byte[] buffer=new byte[128*1024];long total=0,nextCheck=0;int n;
                 while((n=in.read(buffer))!=-1){
                     job.check();

@@ -24,3 +24,13 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --stacktrace
+      - name: Audit APK native libraries and alignment
+        run: |
+          python3 scripts/audit_apk.py app/build/outputs/apk/debug/app-debug.apk --report apk-audit.json
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk-audit-report
+          path: apk-audit.json
+          if-no-files-found: warn
