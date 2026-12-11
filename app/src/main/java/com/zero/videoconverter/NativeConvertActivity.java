@@ -32,9 +32,21 @@ public final class NativeConvertActivity extends Activity {
         });
         ScrollView scroll=new ScrollView(this);scroll.addView(root);
         TextView title=new TextView(this);title.setText("Convert & compress");title.setTextSize(26);root.addView(title);
-        status=new TextView(this);status.setText("Experimental local software conversion. Keep screen open.");root.addView(status);
+        status=new TextView(this);status.setText("Local conversion. Keep this screen open, or use batch for background work.");root.addView(status);
         pick=button(root,"Choose local media",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1));
-        mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(mode);
+        mode=new Spinner(this);
+        String group=getIntent().getStringExtra("category");
+        java.util.ArrayList<NativeEngine.Mode> options=new java.util.ArrayList<>();
+        for(NativeEngine.Mode candidate:NativeEngine.Mode.values()){
+            if("audio".equals(group)&&!candidate.audio)continue;
+            if("video".equals(group)&&candidate.audio)continue;
+            if("compress".equals(group)&&!AutoCompression.isSmartMode(candidate)&&candidate!=NativeEngine.Mode.TARGET_MKV&&candidate!=NativeEngine.Mode.MP4_FAST&&candidate!=NativeEngine.Mode.AV1_10)continue;
+            options.add(candidate);
+        }
+        mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options));root.addView(mode);
+        if("compress".equals(group)){int index=options.indexOf(NativeEngine.Mode.AUTO_MKV);if(index>=0)mode.setSelection(index);}
+        if("audio".equals(group))title.setText("Audio conversion");
+        else if("compress".equals(group))title.setText("Compress video");
         quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High · Smart SSIM 0.99","Balanced · Smart SSIM 0.98","Small · Smart SSIM 0.95"}));quality.setSelection(1);root.addView(quality);
         smaller=new CheckBox(this);smaller.setText("Reject output if not smaller");root.addView(smaller);
         smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9/AV1");root.addView(smart);

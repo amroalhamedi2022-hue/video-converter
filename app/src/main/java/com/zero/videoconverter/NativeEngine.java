@@ -18,6 +18,7 @@ final class NativeEngine {
         MP4_MPEG4("MP4 • MPEG-4 software","mp4","video/mp4","mpeg4",false,false),
         HEVC("MKV • HEVC software (Kvazaar)","mkv","video/x-matroska","libkvazaar",false,false),
         VP9("WebM • VP9 software","webm","video/webm","libvpx-vp9",false,false),
+        AV1_10("MKV • AV1 10-bit (SDR / basic HDR)","mkv","video/x-matroska","libaom-av1",false,false),
         AV1("MKV • AV1 software","mkv","video/x-matroska","libaom-av1",false,false),
         VP9_MKV("MKV • VP9 software","mkv","video/x-matroska","libvpx-vp9",false,false),
         TARGET_MKV("MKV • Target file size","mkv","video/x-matroska","target-vp9",false,false),
@@ -89,6 +90,7 @@ final class NativeEngine {
         void convert(File source,File dest,Mode mode,int quality,boolean smallerOnly) throws Exception {
             JSONObject before=probe(source);
             validateInput(before,mode);
+            if(mode==Mode.AV1_10) HighDepth.preflight(this,source,before);
             if(source.getCanonicalFile().equals(dest.getCanonicalFile())||dest.exists())throw new java.io.IOException("Refusing overwrite");
             try{
                 execute(arguments(source,dest,mode,quality,before));
@@ -104,6 +106,7 @@ final class NativeEngine {
             if(mode.copy && !mode.audio && before.getJSONArray("streams").length()!=after.getJSONArray("streams").length())
                 throw new IllegalStateException("Stream copy lost tracks");
             if(preserveMkv(mode))verifyMkv(before,after,mode.copy);
+            if(mode==Mode.AV1_10)HighDepth.verify(this,source,dest,before,after);
             execute(new String[]{"-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe",
                 "-format_whitelist",FORMATS,"-i",dest.getAbsolutePath(),"-map","0:v?","-map","0:a?",
                 "-fps_mode:v","passthrough","-enc_time_base:v","1:1000000","-f","null","-"});
@@ -112,7 +115,7 @@ final class NativeEngine {
         }
     }
     static boolean preserveMkv(Mode mode){
-        return mode==Mode.HEVC||mode==Mode.VP9_MKV||mode==Mode.AV1||mode==Mode.MKV_COPY;
+        return mode==Mode.HEVC||mode==Mode.VP9_MKV||mode==Mode.AV1||mode==Mode.AV1_10||mode==Mode.MKV_COPY;
     }
     static List<JSONObject> tracks(JSONObject info,String type)throws JSONException{
         List<JSONObject> result=new ArrayList<>();
@@ -179,7 +182,8 @@ final class NativeEngine {
             if(!type.equals("audio")&&!type.equals("video")&&!(preserveMkv(mode)&&(type.equals("subtitle")||type.equals("attachment")))) throw new IllegalArgumentException("Use MKV to preserve subtitles or attachments; unsupported data tracks require stream copy");
             if(type.equals("video")){
                 String transfer=stream.optString("color_transfer");
-                if(!"yuv420p".equals(stream.optString("pix_fmt")) || transfer.equals("smpte2084") || transfer.equals("arib-std-b67"))
+                if(mode==Mode.AV1_10)HighDepth.validateVideo(stream);
+                else if(!"yuv420p".equals(stream.optString("pix_fmt")) || transfer.equals("smpte2084") || transfer.equals("arib-std-b67"))
                     throw new IllegalArgumentException("Software video encoding currently supports SDR 8-bit 4:2:0 only");
                 JSONObject disposition=stream.optJSONObject("disposition");
                 if(disposition!=null && disposition.optInt("attached_pic")!=0) throw new IllegalArgumentException("Attached images are not supported as video");
@@ -209,7 +213,8 @@ final class NativeEngine {
                     throw new IllegalArgumentException("Unsupported VP9 color matrix: "+matrix);
                 Collections.addAll(a,"-vf","setparams=colorspace="+matrix,"-pix_fmt","yuv420p","-colorspace",matrix,"-crf",new String[]{"21","30","36"}[quality],"-b:v","0","-cpu-used","4");
             }
-            if(mode==Mode.AV1) Collections.addAll(a,"-pix_fmt","yuv420p","-crf",new String[]{"24","30","36"}[quality],"-b:v","0","-cpu-used","6");
+            if(mode==Mode.AV1||mode==Mode.AV1_10) Collections.addAll(a,"-pix_fmt",mode==Mode.AV1_10?"yuv420p10le":"yuv420p","-crf",new String[]{"24","30","36"}[quality],"-b:v","0","-cpu-used","6");
+            if(mode==Mode.AV1_10)HighDepth.colorArgs(a,SmartNative.video(info));
             if(mode==Mode.MP4_MPEG4||mode==Mode.AVI||mode==Mode.MOV) Collections.addAll(a,"-q:v",new String[]{"2","4","7"}[quality]);
             if(preserveMkv(mode)){
                 // Keep every audio, subtitle and attachment payload unchanged.

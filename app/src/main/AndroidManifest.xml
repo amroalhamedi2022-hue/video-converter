@@ -6,6 +6,7 @@
     <application android:name=".EngineApplication" android:label="Video Converter" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
         <service android:name=".HevcWorkerService" android:exported="false" android:process=":hevc_worker"/>
         <service android:name=".BatchService" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing"/>
+        <activity android:name=".MediaInfoActivity" android:exported="false"/>
         <activity android:name=".MediaToolsActivity" android:exported="false"/>
         <activity android:name=".BatchActivity" android:exported="false"/>
         <activity android:name=".NativeConvertActivity" android:exported="false"/>
