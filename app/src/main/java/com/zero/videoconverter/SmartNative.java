@@ -41,7 +41,8 @@ final class SmartNative {
             }
             reader.endObject();
             if(reader.peek()!=android.util.JsonToken.END_DOCUMENT)throw new IOException("Unexpected trailing metadata");
-        }catch(IllegalStateException e){throw new IOException("Invalid frame metadata",e);}
+        }catch(java.util.concurrent.CancellationException e){throw e;}
+        catch(IllegalStateException e){throw new IOException("Invalid frame metadata",e);}
         if(count==0)throw new IOException("No decoded frames");
         return Arrays.copyOf(values,count);
     }
