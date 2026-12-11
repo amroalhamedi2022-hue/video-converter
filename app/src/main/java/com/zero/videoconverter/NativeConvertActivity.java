@@ -83,9 +83,9 @@ public final class NativeConvertActivity extends Activity {
             File file=completed;Uri target=data.getData();busy=true;controls();
             new Thread(()->{
                 String message;boolean ok=false;
-                try(InputStream in=new FileInputStream(file);OutputStream out=getContentResolver().openOutputStream(target,"w")){
-                    if(out==null)throw new IOException("Unable to open destination");
-                    transfer(in,out,null);out.flush();ok=true;message="Saved successfully";
+                try{
+                    if(target.equals(source))throw new IOException("Refusing to replace original input");
+                    SafeStorage.publish(getContentResolver(),file,target,null);ok=true;message="Saved and verified (SHA-256)";
                 }catch(Exception e){message="Save failed. Private result retained: "+e.getMessage();}
                 final boolean success=ok;final String msg=message;
                 runOnUiThread(()->{busy=false;if(success||destroyed){file.delete();completed=null;}if(!destroyed){status.setText(msg);controls();}});
@@ -112,9 +112,7 @@ public final class NativeConvertActivity extends Activity {
             String message;boolean ok=false;
             try{
                 if(!dir.mkdir())throw new IOException("Cannot create work directory");
-                try(InputStream in=getContentResolver().openInputStream(input);OutputStream out=new FileOutputStream(src)){
-                    if(in==null)throw new IOException("Cannot read input");transfer(in,out,active);
-                }
+                SafeStorage.stage(getContentResolver(),input,src,active);
                 String qualityReport="";
                 qualityReport=" · "+ConversionRouter.convert(this,active,src,dest,selected,q,adaptive,reject,targetBytes,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
                 final String report=qualityReport;

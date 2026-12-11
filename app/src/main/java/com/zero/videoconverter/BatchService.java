@@ -68,9 +68,7 @@ public final class BatchService extends Service {
                 try{
                     clean(work);if(!work.mkdir())throw new IOException("Cannot create queue workspace");
                     e.put("state","RUNNING");e.remove("detail");update(q,"File "+(i+1)+"/"+entries.length()+" · importing");
-                    try(InputStream in=getContentResolver().openInputStream(Uri.parse(e.getString("source")));OutputStream out=new FileOutputStream(src)){
-                        if(in==null)throw new IOException("Cannot open input");transfer(in,out,job);
-                    }
+                    SafeStorage.stage(getContentResolver(),Uri.parse(e.getString("source")),src,job);
                     update(q,"File "+(i+1)+"/"+entries.length()+" · converting");
                     ConversionRouter.convert(this,job,src,dest,mode,q.getInt("quality"),q.getBoolean("smart"),q.getBoolean("smaller"),q.optLong("targetBytes",0),msg->{});
                     job.check();
@@ -78,9 +76,7 @@ public final class BatchService extends Service {
                     created=DocumentsContract.createDocument(getContentResolver(),parent,mode.mime,e.getString("name"));
                     if(created==null)throw new IOException("Cannot create output document");
                     e.put("output",created.toString());BatchStore.write(this,q);
-                    try(InputStream in=new FileInputStream(dest);OutputStream out=getContentResolver().openOutputStream(created,"w")){
-                        if(out==null)throw new IOException("Cannot open output");transfer(in,out,job);out.flush();
-                    }
+                    SafeStorage.publish(getContentResolver(),dest,created,job);
                     job.check();e.put("state","DONE");e.put("detail",dest.length()+" bytes");BatchStore.write(this,q);published=true;
                 }catch(CancellationException ex){
                     e.put("state",created==null?"PENDING":"FAILED");e.put("detail","Stopped");BatchStore.write(this,q);

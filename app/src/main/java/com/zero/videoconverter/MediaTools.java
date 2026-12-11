@@ -11,7 +11,9 @@ final class MediaTools {
         ROTATE_RIGHT("Rotate 90° right","mp4","video/mp4"),
         ROTATE_LEFT("Rotate 90° left","mp4","video/mp4"),
         MUTE("Remove audio without re-encoding","mkv","video/x-matroska"),
-        FRAME("Extract a PNG frame","png","image/png");
+        FRAME("Extract a PNG frame","png","image/png"),
+        SUBTITLE_EXTRACT("Extract text subtitles (SRT)","srt","application/x-subrip"),
+        SUBTITLE_ADD("Add SRT subtitles without re-encoding","mkv","video/x-matroska");
         final String title,extension,mime;
         Operation(String t,String e,String m){title=t;extension=e;mime=m;}
         @Override public String toString(){return title;}
@@ -60,6 +62,10 @@ final class MediaTools {
         if(first.getCanonicalFile().equals(dest.getCanonicalFile())||dest.exists()||(second!=null&&second.getCanonicalFile().equals(dest.getCanonicalFile())))
             throw new IOException("Refusing overwrite");
         if(!dest.getName().endsWith("."+op.extension))throw new IllegalArgumentException("Incorrect output extension");
+        if(op==Operation.SUBTITLE_ADD||op==Operation.SUBTITLE_EXTRACT){
+            if(op==Operation.SUBTITLE_EXTRACT&&(!Double.isFinite(start)||start<1||start>Integer.MAX_VALUE||start!=Math.floor(start)))throw new IllegalArgumentException("Enter a subtitle track number");
+            SubtitleTools.run(job,first,second,dest,op==Operation.SUBTITLE_ADD,(int)start-1);return;
+        }
         JSONObject before=checked(job,first,op==Operation.MUTE);
         JSONObject video=SmartNative.video(before);
         int audio=NativeEngine.trackCount(before,"audio");

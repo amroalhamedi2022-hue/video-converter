@@ -38,11 +38,13 @@ public final class MediaToolsActivity extends Activity {
         setContentView(scroll);controls();
     }
     private Button button(LinearLayout root,String text,View.OnClickListener l){Button b=new Button(this);b.setText(text);b.setOnClickListener(l);root.addView(b);return b;}
-    private void pick(int code){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE),code);}
+    private void pick(int code){boolean srt=code==2&&operation.getSelectedItem()==MediaTools.Operation.SUBTITLE_ADD;startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(srt?"*/*":"video/*").addCategory(Intent.CATEGORY_OPENABLE),code);}
     private void controls(){
         MediaTools.Operation op=(MediaTools.Operation)operation.getSelectedItem();
-        boolean merge=op==MediaTools.Operation.MERGE,trim=op==MediaTools.Operation.TRIM;
-        select2.setVisibility(merge?View.VISIBLE:View.GONE);start.setVisibility(trim||op==MediaTools.Operation.FRAME?View.VISIBLE:View.GONE);end.setVisibility(trim?View.VISIBLE:View.GONE);
+        boolean merge=op==MediaTools.Operation.MERGE||op==MediaTools.Operation.SUBTITLE_ADD,trim=op==MediaTools.Operation.TRIM;
+        select2.setText(op==MediaTools.Operation.SUBTITLE_ADD?"Choose SRT subtitle":"Choose second video");
+        start.setHint(op==MediaTools.Operation.SUBTITLE_EXTRACT?"Subtitle track number (starts at 1)":"Start / frame time (seconds)");
+        select2.setVisibility(merge?View.VISIBLE:View.GONE);start.setVisibility(trim||op==MediaTools.Operation.FRAME||op==MediaTools.Operation.SUBTITLE_EXTRACT?View.VISIBLE:View.GONE);end.setVisibility(trim?View.VISIBLE:View.GONE);
         select.setEnabled(!busy);select2.setEnabled(!busy);operation.setEnabled(!busy);start.setEnabled(!busy);end.setEnabled(!busy);
         run.setEnabled(!busy&&first!=null&&(!merge||second!=null)&&ready==null);save.setEnabled(!busy&&ready!=null);cancel.setEnabled(active!=null);
     }
@@ -57,8 +59,9 @@ public final class MediaToolsActivity extends Activity {
             File file=ready;Uri uri=data.getData();busy=true;controls();
             new Thread(()->{
                 boolean ok=false;String msg;
-                try(InputStream in=new FileInputStream(file);OutputStream out=getContentResolver().openOutputStream(uri,"w")){
-                    if(out==null)throw new IOException("Cannot open destination");copy(in,out,null);out.flush();ok=true;msg="Saved";
+                try{
+                    if(uri.equals(first)||uri.equals(second))throw new IOException("Refusing to replace input");
+                    SafeStorage.publish(getContentResolver(),file,uri,null);ok=true;msg="Saved and verified (SHA-256)";
                 }catch(Exception e){msg="Save failed; result retained. "+e.getMessage();}
                 final boolean saved=ok;final String message=msg;runOnUiThread(()->{busy=false;if(saved||destroyed){file.delete();ready=null;}if(!destroyed){status.setText(message);controls();}});
             }).start();
@@ -68,13 +71,13 @@ public final class MediaToolsActivity extends Activity {
         byte[] b=new byte[128*1024];int n;while((n=in.read(b))!=-1){if(job!=null)job.check();out.write(b,0,n);}if(job!=null)job.check();
     }
     private void stage(Uri uri,File f,NativeEngine.Job job)throws IOException{
-        try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){if(in==null)throw new IOException("Cannot open video");copy(in,out,job);}
+        try{SafeStorage.stage(getContentResolver(),uri,f,job);}catch(IOException e){throw e;}catch(Exception e){throw new IOException(e);}
     }
     private void begin(){
         if(busy||first==null||BatchService.running)return;
         final MediaTools.Operation op=(MediaTools.Operation)operation.getSelectedItem();final Uri a=first,b=second;
         final double from,to;
-        try{from=op==MediaTools.Operation.TRIM||op==MediaTools.Operation.FRAME?Double.parseDouble(start.getText().toString()):0;to=op==MediaTools.Operation.TRIM?Double.parseDouble(end.getText().toString()):0;}
+        try{from=op==MediaTools.Operation.TRIM||op==MediaTools.Operation.FRAME||op==MediaTools.Operation.SUBTITLE_EXTRACT?Double.parseDouble(start.getText().toString()):0;to=op==MediaTools.Operation.TRIM?Double.parseDouble(end.getText().toString()):0;}
         catch(NumberFormatException e){status.setText("Enter valid seconds");return;}
         NativeEngine.Job job=new NativeEngine.Job();active=job;busy=true;controls();status.setText("Processing…");
         new Thread(()->{
@@ -82,8 +85,8 @@ public final class MediaToolsActivity extends Activity {
             File published=null;String message;
             try{
                 if(!work.mkdir())throw new IOException("Cannot create workspace");stage(a,src,job);
-                if(op==MediaTools.Operation.MERGE)stage(b,other,job);
-                MediaTools.run(job,src,op==MediaTools.Operation.MERGE?other:null,out,op,from,to);
+                if(op==MediaTools.Operation.MERGE||op==MediaTools.Operation.SUBTITLE_ADD)stage(b,other,job);
+                MediaTools.run(job,src,(op==MediaTools.Operation.MERGE||op==MediaTools.Operation.SUBTITLE_ADD)?other:null,out,op,from,to);
                 File target=new File(getCacheDir(),"edited-"+UUID.randomUUID()+"."+op.extension);
                 if(!out.renameTo(target))throw new IOException("Cannot publish result");published=target;message="Verified result · "+target.length()+" bytes";
             }catch(Exception|LinkageError e){message=String.valueOf(e.getMessage());}
