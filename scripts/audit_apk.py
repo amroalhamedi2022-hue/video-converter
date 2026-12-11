@@ -19,7 +19,7 @@ def loads(data):
     if not entries:raise ValueError("No LOAD segments")
     return entries
 
-def audit(path):
+def audit(path, expected_abis=('arm64-v8a','x86_64')):
     abis=set();libraries=[];errors=[]
     with zipfile.ZipFile(path) as archive,open(path,"rb") as raw:
         for info in archive.infolist():
@@ -38,7 +38,8 @@ def audit(path):
                 libraries.append({"path":info.filename,"bytes":info.file_size,"load_segments":segments,"uncompressed":uncompressed,"zip_offset":start,"compatible":ok})
                 if not ok:errors.append(info.filename+": 16 KiB alignment failure")
             except ValueError as e:errors.append(info.filename+": "+str(e))
-        for abi in ("arm64-v8a","x86_64"):
+        for unexpected in abis-set(expected_abis):errors.append("Unexpected ABI "+unexpected)
+        for abi in expected_abis:
             if abi not in abis:errors.append("Missing ABI "+abi)
             for lib in ("libavcodec.so","libavformat.so","libavutil.so"):
                 if "lib/"+abi+"/"+lib not in archive.namelist():errors.append("Missing "+abi+"/"+lib)
@@ -48,8 +49,8 @@ def audit(path):
     return {"apk":str(path),"bytes":Path(path).stat().st_size,"sha256":digest.hexdigest(),"abis":sorted(abis),"libraries":libraries,"errors":errors}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("apk");p.add_argument("--report",required=True);a=p.parse_args()
-    report=audit(a.apk);Path(a.report).write_text(json.dumps(report,indent=2)+"\n")
+    p=argparse.ArgumentParser();p.add_argument("apk");p.add_argument("--report",required=True);p.add_argument("--abi",action="append",choices=["arm64-v8a","x86_64"]);a=p.parse_args()
+    report=audit(a.apk,tuple(a.abi or ["arm64-v8a","x86_64"]));Path(a.report).write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="libraries"},indent=2))
     return 1 if report["errors"] else 0
 if __name__=="__main__":sys.exit(main())

@@ -28,9 +28,16 @@ jobs:
         run: |
           python3 scripts/audit_apk.py app/build/outputs/apk/debug/app-debug.apk --report apk-audit.json
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
+      - name: Measure ARM64-only package (debug verification, not release)
+        run: |
+          gradle :app:assembleDebug -ParmOnly=true --stacktrace
+          python3 scripts/audit_apk.py app/build/outputs/apk/debug/app-debug.apk --abi arm64-v8a --report apk-arm64-audit.json
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: apk-audit-report
-          path: apk-audit.json
+          path: |
+            apk-audit.json
+            apk-arm64-audit.json
           if-no-files-found: warn

@@ -17,37 +17,40 @@ final class SmartNative {
     static double[] parseTimes(NativeEngine.Job job,Reader input,int limit)throws IOException{
         if(limit<1||limit>FRAME_LIMIT)throw new IllegalArgumentException("Invalid frame budget");
         double[] values=new double[Math.min(1024,limit)];int count=0;double first=0;
-        try(BufferedReader reader=new BufferedReader(input)){
-            String line;
-            while((line=reader.readLine())!=null){
-                job.check();
-                if(!line.startsWith("frame|"))continue;
-                String value=null;
-                for(String field:line.split("\\|")){
-                    if(field.startsWith("best_effort_timestamp_time="))value=field.substring("best_effort_timestamp_time=".length());
+        try(android.util.JsonReader reader=new android.util.JsonReader(input)){
+            reader.beginObject();
+            while(reader.hasNext()){
+                if(!reader.nextName().equals("frames")){reader.skipValue();continue;}
+                reader.beginArray();
+                while(reader.hasNext()){
+                    job.check();reader.beginObject();double raw=Double.NaN;
+                    while(reader.hasNext()){
+                        if(reader.nextName().equals("best_effort_timestamp_time")){
+                            try{raw=Double.parseDouble(reader.nextString());}catch(NumberFormatException e){throw new IOException("Invalid frame timestamp",e);}
+                        }else reader.skipValue();
+                    }
+                    reader.endObject();
+                    if(count==0)first=raw;
+                    double time=raw-first;
+                    if(!Double.isFinite(time)||(count>0&&time<=values[count-1]))throw new IOException("Unsupported frame timestamps");
+                    if(count>=limit)throw new IOException("Decoded frame count exceeds verification budget");
+                    if(count==values.length)values=Arrays.copyOf(values,Math.min(limit,values.length*2));
+                    values[count++]=time;
                 }
-                if(value==null)throw new IOException("Frame timestamp missing");
-                final double raw;
-                try{raw=Double.parseDouble(value);}catch(NumberFormatException e){throw new IOException("Invalid frame timestamp",e);}
-                if(count==0)first=raw;
-                double time=raw-first;
-                if(!Double.isFinite(time)||(count>0&&time<=values[count-1]))throw new IOException("Unsupported frame timestamps");
-                if(count>=limit)throw new IOException("Decoded frame count exceeds verification budget");
-                if(count==values.length)values=Arrays.copyOf(values,Math.min(limit,values.length*2));
-                values[count++]=time;
+                reader.endArray();
             }
-        }
+            reader.endObject();
+            if(reader.peek()!=android.util.JsonToken.END_DOCUMENT)throw new IOException("Unexpected trailing metadata");
+        }catch(IllegalStateException e){throw new IOException("Invalid frame metadata",e);}
         if(count==0)throw new IOException("No decoded frames");
         return Arrays.copyOf(values,count);
     }
     static double[] times(NativeEngine.Job job,File file)throws Exception{
-        File temp=File.createTempFile("frame-times-",".txt",EngineApplication.context().getCacheDir());
-        try{
-            job.probeFrameTimes(file,temp);
-            // Compact FFprobe records are small; refuse anomalously large files.
-            if(temp.length()>64L*1024*1024)throw new IOException("Frame timing metadata too large");
-            return parseTimes(job,new FileReader(temp),FRAME_LIMIT);
-        }finally{temp.delete();}
+        // Keep the previously verified native JSON invocation. Avoid building a
+        // JSONObject/JSONArray graph; the session output string still occupies RAM.
+        String json=job.probeRaw(file,"-select_streams","v:0","-show_frames","-show_entries","frame=best_effort_timestamp_time");
+        if(json.length()>64L*1024*1024)throw new IOException("Frame metadata too large");
+        return parseTimes(job,new StringReader(json),FRAME_LIMIT);
     }
     static JSONObject video(JSONObject info) throws JSONException {
         JSONArray a=info.getJSONArray("streams");
