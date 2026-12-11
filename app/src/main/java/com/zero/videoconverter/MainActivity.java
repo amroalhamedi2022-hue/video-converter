@@ -19,7 +19,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         boolean night=(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
         surface=night?0xff19232f:0xffffffff;canvas=night?0xff101820:0xfff4f6fa;ink=night?0xffedf3fa:0xff17233b;muted=night?0xffaebdce:0xff596579;edge=night?0xff344252:0xffe0e5ed;accent=night?0xff83c8f4:0xff176d9a;
-        getWindow().setStatusBarColor(canvas);getWindow().setNavigationBarColor(canvas);
+        getWindow().setStatusBarColor(canvas);getWindow().setNavigationBarColor(!night&&android.os.Build.VERSION.SDK_INT<27?0xff17233b:canvas);
         getWindow().getDecorView().setSystemUiVisibility(night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(canvas);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);int p=dp(24);root.setPadding(p,p,p,p);

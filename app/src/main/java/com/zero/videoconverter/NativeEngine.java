@@ -87,6 +87,22 @@ final class NativeEngine {
             if(!ReturnCode.isSuccess(session.getReturnCode())) throw new IllegalArgumentException("Unsupported or invalid local media");
             return session.getOutput();
         }
+        // Write frame metadata directly to a private file instead of accumulating
+        // FFprobe JSON and log messages in the Java heap.
+        void probeFrameTimes(File source,File output)throws Exception{
+            check();
+            CountDownLatch done=new CountDownLatch(1);
+            String[] args={"-v","quiet","-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,
+                "-select_streams","v:0","-show_frames","-show_entries","frame=best_effort_timestamp_time",
+                "-of","compact=p=1:nk=0","-o",output.getAbsolutePath(),source.getAbsolutePath()};
+            FFprobeSession session=FFprobeKit.executeWithArgumentsAsync(args,s->done.countDown());
+            sessionId=session.getSessionId();
+            if(cancelled)FFmpegKit.cancel(sessionId);
+            try{done.await();}finally{sessionId=null;}
+            check();
+            if(!ReturnCode.isSuccess(session.getReturnCode())||!output.isFile()||output.length()==0)
+                throw new java.io.IOException("Cannot read decoded frame timing");
+        }
         void convert(File source,File dest,Mode mode,int quality,boolean smallerOnly) throws Exception {
             JSONObject before=probe(source);
             validateInput(before,mode);

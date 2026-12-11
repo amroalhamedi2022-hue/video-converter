@@ -21,7 +21,7 @@ public final class NativeConvertActivity extends Activity {
     private Spinner mode,quality;
     private EditText target;
     private CheckBox smaller,smart;
-    private Button pick,start,cancel,save;
+    private Button pick,start,cancel,save,discard;
     private ProgressBar progress;
     @Override public void onCreate(Bundle bundle){
         super.onCreate(bundle);
@@ -59,6 +59,7 @@ public final class NativeConvertActivity extends Activity {
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(completedMode.mime)
                 .putExtra(Intent.EXTRA_TITLE,"converted."+completedMode.extension),2);
         });
+        discard=button(root,"Discard result",v->{if(!busy&&completed!=null)new android.app.AlertDialog.Builder(this).setMessage("Discard this unsaved result? The original file is unchanged.").setNegativeButton("Keep",null).setPositiveButton("Discard",(d,w)->{completed.delete();completed=null;status.setText("Result discarded. Choose settings to convert again.");controls();}).show();});
         button(root,"Third-party notices",v->{
             String notice="FFmpegKit maintained 8.1.7 (LGPL variant). Corresponding source: github.com/ffmpegkit-maintained/ffmpeg/blob/main/docs/CORRESPONDING-SOURCE.md";
             try(InputStream in=getAssets().open("THIRD-PARTY-NOTICES.txt")){
@@ -82,7 +83,7 @@ public final class NativeConvertActivity extends Activity {
         if(!eligible&&!busy)smart.setChecked(false);
         target.setVisibility(size?View.VISIBLE:View.GONE);smart.setVisibility(eligible&&!auto?View.VISIBLE:View.GONE);
         mode.setEnabled(!busy);quality.setEnabled(!busy&&!size&&selected!=null&&!selected.copy);smaller.setEnabled(!busy);smart.setEnabled(!busy);
-        target.setEnabled(!busy);cancel.setEnabled(job!=null);save.setEnabled(!busy&&completed!=null);progress.setVisibility(busy?View.VISIBLE:View.GONE);
+        target.setEnabled(!busy);cancel.setEnabled(job!=null);save.setEnabled(!busy&&completed!=null);discard.setVisibility(completed!=null?View.VISIBLE:View.GONE);discard.setEnabled(!busy);progress.setVisibility(busy?View.VISIBLE:View.GONE);
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);

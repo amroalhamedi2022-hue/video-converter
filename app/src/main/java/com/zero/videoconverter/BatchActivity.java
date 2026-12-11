@@ -18,6 +18,7 @@ public final class BatchActivity extends Activity {
     private EditText target;
     private CheckBox smart,smaller;
     private Button select,choose,start,resume,cancel;
+    private String lastQueueText="";
     private ProgressBar progress;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable poll=new Runnable(){public void run(){refresh();handler.postDelayed(this,1000);}};
@@ -61,7 +62,7 @@ public final class BatchActivity extends Activity {
                     if(state.equals("DONE")||state.equals("FAILED"))finished++;else remaining=true;
                     b.append(i+1).append(". ").append(state).append(" · ").append(e.getString("name")).append("\n").append(e.optString("detail")).append("\n");
                 }
-                progress.setMax(entries.length());progress.setProgress(finished);log.setText(b.toString());
+                progress.setMax(entries.length());progress.setProgress(finished);String display=b.toString();if(!display.equals(lastQueueText)){log.setText(display);lastQueueText=display;}
                 status.setText((busy?"Running · ":"Saved queue · ")+q.optString("status")+(inputs.isEmpty()?"":" · "+inputs.size()+" new file(s) selected"));
             }else status.setText(inputs.size()+" file(s) selected · "+(folder==null?"choose output folder":"output folder selected"));
             resume.setEnabled(!busy&&remaining);

@@ -13,16 +13,41 @@ final class SmartNative {
         final int frames;
         Score(double mean,double minimum,int frames){this.mean=mean;this.minimum=minimum;this.frames=frames;}
     }
-    static double[] times(NativeEngine.Job job,File file) throws Exception {
-        JSONArray frames=new JSONObject(job.probeRaw(file,"-select_streams","v:0","-show_frames","-show_entries","frame=best_effort_timestamp_time")).getJSONArray("frames");
-        if(frames.length()==0)throw new IllegalArgumentException("No decoded frames");
-        double[] t=new double[frames.length()];
-        double start=frames.getJSONObject(0).getDouble("best_effort_timestamp_time");
-        for(int i=0;i<t.length;i++){
-            t[i]=frames.getJSONObject(i).getDouble("best_effort_timestamp_time")-start;
-            if(!Double.isFinite(t[i])||(i>0&&t[i]<=t[i-1]))throw new IllegalArgumentException("Unsupported frame timestamps");
+    static final int FRAME_LIMIT=120000;
+    static double[] parseTimes(NativeEngine.Job job,Reader input,int limit)throws IOException{
+        if(limit<1||limit>FRAME_LIMIT)throw new IllegalArgumentException("Invalid frame budget");
+        double[] values=new double[Math.min(1024,limit)];int count=0;double first=0;
+        try(BufferedReader reader=new BufferedReader(input)){
+            String line;
+            while((line=reader.readLine())!=null){
+                job.check();
+                if(!line.startsWith("frame|"))continue;
+                String value=null;
+                for(String field:line.split("\\|")){
+                    if(field.startsWith("best_effort_timestamp_time="))value=field.substring("best_effort_timestamp_time=".length());
+                }
+                if(value==null)throw new IOException("Frame timestamp missing");
+                final double raw;
+                try{raw=Double.parseDouble(value);}catch(NumberFormatException e){throw new IOException("Invalid frame timestamp",e);}
+                if(count==0)first=raw;
+                double time=raw-first;
+                if(!Double.isFinite(time)||(count>0&&time<=values[count-1]))throw new IOException("Unsupported frame timestamps");
+                if(count>=limit)throw new IOException("Decoded frame count exceeds verification budget");
+                if(count==values.length)values=Arrays.copyOf(values,Math.min(limit,values.length*2));
+                values[count++]=time;
+            }
         }
-        return t;
+        if(count==0)throw new IOException("No decoded frames");
+        return Arrays.copyOf(values,count);
+    }
+    static double[] times(NativeEngine.Job job,File file)throws Exception{
+        File temp=File.createTempFile("frame-times-",".txt",EngineApplication.context().getCacheDir());
+        try{
+            job.probeFrameTimes(file,temp);
+            // Compact FFprobe records are small; refuse anomalously large files.
+            if(temp.length()>64L*1024*1024)throw new IOException("Frame timing metadata too large");
+            return parseTimes(job,new FileReader(temp),FRAME_LIMIT);
+        }finally{temp.delete();}
     }
     static JSONObject video(JSONObject info) throws JSONException {
         JSONArray a=info.getJSONArray("streams");
@@ -68,7 +93,7 @@ final class SmartNative {
         double duration=v.optDouble("duration",Double.NaN);
         if(!Double.isFinite(duration))duration=info.getJSONObject("format").optDouble("duration",Double.NaN);
         if(!Double.isFinite(duration)||duration<=0)throw new IllegalArgumentException("Unknown video duration");
-        // Bound the FFprobe frame JSON workload until streaming comparison is implemented.
+        // Limit decode and metric workload; parser also enforces actual frame count.
         String[] rate=v.optString("avg_frame_rate","0/1").split("/");
         double fps=rate.length==2?Double.parseDouble(rate[0])/Double.parseDouble(rate[1]):0;
         if(!Double.isFinite(fps)||fps<=0||duration*fps>120000||v.getInt("width")>3840||v.getInt("height")>2160)
