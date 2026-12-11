@@ -36,7 +36,14 @@ final class ConversionRouter {
         return (int)Math.max(128000,Math.min(100000000,(double)width*height*fps*factors[q]*(hevc?.72:1)));
     }
     static String convert(Context context,NativeEngine.Job job,File source,File dest,NativeEngine.Mode mode,int q,boolean smart,boolean smaller,SmartNative.Progress progress)throws Exception{
-        if(smart||mode==NativeEngine.Mode.AUTO_MKV)return AutoCompression.convert(job,source,dest,mode,.98,progress).summary();
+        return convert(context,job,source,dest,mode,q,smart,smaller,0,progress);
+    }
+    static String convert(Context context,NativeEngine.Job job,File source,File dest,NativeEngine.Mode mode,int q,boolean smart,boolean smaller,long targetBytes,SmartNative.Progress progress)throws Exception{
+        if(mode==NativeEngine.Mode.TARGET_MKV){
+            if(smart)throw new IllegalArgumentException("Choose either a size limit or smart quality");
+            return TargetSize.convert(job,source,dest,targetBytes,smaller,progress);
+        }
+        if(smart||mode==NativeEngine.Mode.AUTO_MKV)return AutoCompression.convert(job,source,dest,mode,TargetSize.threshold(q),progress).summary();
         if(!system(mode)){job.convert(source,dest,mode,q,smaller);return mode.encoder;}
         if(Looper.myLooper()==Looper.getMainLooper())throw new IllegalStateException("Conversion requires a worker thread");
         JSONObject info=job.probe(source);

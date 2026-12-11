@@ -15,6 +15,7 @@ public final class BatchActivity extends Activity {
     private Uri folder;
     private TextView status,log;
     private Spinner modes,quality;
+    private EditText target;
     private CheckBox smart,smaller;
     private Button select,choose,start,resume,cancel;
     private ProgressBar progress;
@@ -33,9 +34,10 @@ public final class BatchActivity extends Activity {
         select=button(root,"Choose media files",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),1));
         choose=button(root,"Choose output folder",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),2));
         modes=new Spinner(this);modes.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(modes);
-        quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High","Balanced","Small"}));quality.setSelection(1);root.addView(quality);
-        smart=new CheckBox(this);smart.setText("Smart HEVC/VP9/AV1 (SSIM 0.98)");root.addView(smart);
+        quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High · Smart SSIM 0.99","Balanced · Smart SSIM 0.98","Small · Smart SSIM 0.95"}));quality.setSelection(1);root.addView(quality);
+        smart=new CheckBox(this);smart.setText("Smart HEVC/VP9/AV1");root.addView(smart);
         smaller=new CheckBox(this);smaller.setText("Reject larger outputs");root.addView(smaller);
+        target=new EditText(this);target.setHint("Target MB per file (Target file size mode only)");target.setInputType(8194);root.addView(target);
         start=button(root,"Create new queue",v->newQueue());
         resume=button(root,"Resume saved queue",v->launch());
         cancel=button(root,"Stop queue",v->startService(new Intent(this,BatchService.class).setAction(BatchService.STOP)));
@@ -49,7 +51,7 @@ public final class BatchActivity extends Activity {
     private void refresh(){
         boolean busy=BatchService.running;
         select.setEnabled(!busy);choose.setEnabled(!busy);modes.setEnabled(!busy);quality.setEnabled(!busy);smart.setEnabled(!busy);smaller.setEnabled(!busy);
-        start.setEnabled(!busy&&!inputs.isEmpty()&&folder!=null);cancel.setEnabled(busy);
+        target.setEnabled(!busy);start.setEnabled(!busy&&!inputs.isEmpty()&&folder!=null);cancel.setEnabled(busy);
         try{
             JSONObject q=BatchStore.read(this);boolean remaining=false;
             if(q!=null){
@@ -98,7 +100,9 @@ public final class BatchActivity extends Activity {
     private void saveAndLaunch(NativeEngine.Mode mode,boolean adaptive){
         try{
             if(BatchService.running)return;
-            BatchStore.write(this,BatchStore.create(inputs,folder,mode,quality.getSelectedItemPosition(),adaptive,smaller.isChecked()));launch();
+            long bytes=mode==NativeEngine.Mode.TARGET_MKV?TargetSize.parseMB(target.getText().toString()):0;
+            JSONObject queue=BatchStore.create(inputs,folder,mode,quality.getSelectedItemPosition(),adaptive,smaller.isChecked());
+            queue.put("targetBytes",bytes);BatchStore.write(this,queue);launch();
         }catch(Exception e){status.setText("Cannot save queue: "+e.getMessage());}
     }
     private void launch(){

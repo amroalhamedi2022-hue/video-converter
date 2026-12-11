@@ -19,6 +19,7 @@ public final class NativeConvertActivity extends Activity {
     private boolean busy, destroyed;
     private TextView status;
     private Spinner mode,quality;
+    private EditText target;
     private CheckBox smaller,smart;
     private Button pick,start,cancel,save;
     private ProgressBar progress;
@@ -34,9 +35,10 @@ public final class NativeConvertActivity extends Activity {
         status=new TextView(this);status.setText("Experimental local software conversion. Keep screen open.");root.addView(status);
         pick=button(root,"Choose local media",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1));
         mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,NativeEngine.Mode.values()));root.addView(mode);
-        quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High","Balanced","Small"}));quality.setSelection(1);root.addView(quality);
+        quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"High · Smart SSIM 0.99","Balanced · Smart SSIM 0.98","Small · Smart SSIM 0.95"}));quality.setSelection(1);root.addView(quality);
         smaller=new CheckBox(this);smaller.setText("Reject output if not smaller");root.addView(smaller);
-        smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9/AV1 • mean SSIM ≥ 0.98");root.addView(smart);
+        smart=new CheckBox(this);smart.setText("Smart quality • HEVC/VP9/AV1");root.addView(smart);
+        target=new EditText(this);target.setHint("Target MB (Target file size mode only)");target.setInputType(8194);root.addView(target);
         start=button(root,"Convert",v->begin());
         progress=new ProgressBar(this);root.addView(progress);
         cancel=button(root,"Cancel",v->{if(job!=null){job.cancel();status.setText("Cancelling…");}});
@@ -59,7 +61,7 @@ public final class NativeConvertActivity extends Activity {
     private void controls(){
         pick.setEnabled(!busy);start.setEnabled(!busy&&source!=null&&completed==null);
         mode.setEnabled(!busy);quality.setEnabled(!busy);smaller.setEnabled(!busy);smart.setEnabled(!busy);
-        cancel.setEnabled(job!=null);save.setEnabled(!busy&&completed!=null);progress.setVisibility(busy?View.VISIBLE:View.GONE);
+        target.setEnabled(!busy);cancel.setEnabled(job!=null);save.setEnabled(!busy&&completed!=null);progress.setVisibility(busy?View.VISIBLE:View.GONE);
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
@@ -88,6 +90,9 @@ public final class NativeConvertActivity extends Activity {
         Uri input=source;NativeEngine.Mode selected=(NativeEngine.Mode)mode.getSelectedItem();
         int q=quality.getSelectedItemPosition();boolean reject=smaller.isChecked();boolean adaptive=smart.isChecked()||selected==NativeEngine.Mode.AUTO_MKV;
         if(adaptive&&!AutoCompression.isSmartMode(selected)){status.setText("Choose HEVC, VP9, AV1 or Auto MKV for smart compression");return;}
+        final long targetBytes;
+        try{targetBytes=selected==NativeEngine.Mode.TARGET_MKV?TargetSize.parseMB(target.getText().toString()):0;}
+        catch(IllegalArgumentException e){status.setText(e.getMessage());return;}
         NativeEngine.Job active=new NativeEngine.Job();job=active;busy=true;controls();status.setText("Preparing local input and converting…");
         new Thread(()->{
             File dir=new File(getCacheDir(),"native-"+UUID.randomUUID());File src=new File(dir,"source.media");
@@ -99,7 +104,7 @@ public final class NativeConvertActivity extends Activity {
                     if(in==null)throw new IOException("Cannot read input");transfer(in,out,active);
                 }
                 String qualityReport="";
-                qualityReport=" · "+ConversionRouter.convert(this,active,src,dest,selected,q,adaptive,reject,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
+                qualityReport=" · "+ConversionRouter.convert(this,active,src,dest,selected,q,adaptive,reject,targetBytes,msg->runOnUiThread(()->{if(!destroyed)status.setText(msg);}));
                 final String report=qualityReport;
                 File finalFile=new File(getCacheDir(),"result-"+UUID.randomUUID()+"."+selected.extension);
                 if(!dest.renameTo(finalFile))throw new IOException("Cannot publish private output");

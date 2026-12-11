@@ -20,6 +20,7 @@ final class NativeEngine {
         VP9("WebM • VP9 software","webm","video/webm","libvpx-vp9",false,false),
         AV1("MKV • AV1 software","mkv","video/x-matroska","libaom-av1",false,false),
         VP9_MKV("MKV • VP9 software","mkv","video/x-matroska","libvpx-vp9",false,false),
+        TARGET_MKV("MKV • Target file size","mkv","video/x-matroska","target-vp9",false,false),
         AUTO_MKV("MKV • Auto quality compression","mkv","video/x-matroska","auto",false,false),
         MP4_COPY("MP4 • stream copy","mp4","video/mp4","copy",false,true),
         MKV_COPY("MKV • stream copy","mkv","video/x-matroska","copy",false,true),
@@ -188,7 +189,7 @@ final class NativeEngine {
         }
     }
     static String[] arguments(File source,File dest,Mode mode,int quality,JSONObject info) throws JSONException {
-        if(mode==Mode.AUTO_MKV || mode==Mode.MP4_FAST || mode==Mode.MP4_H264 || mode==Mode.MP4_HEVC || quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
+        if(mode==Mode.TARGET_MKV || mode==Mode.AUTO_MKV || mode==Mode.MP4_FAST || mode==Mode.MP4_H264 || mode==Mode.MP4_HEVC || quality<0 || quality>2 || source.equals(dest) || dest.exists()) throw new IllegalArgumentException("Unsafe conversion request");
         ArrayList<String> a=new ArrayList<>(Arrays.asList("-nostdin","-hide_banner","-v","error","-xerror","-n",
             "-protocol_whitelist","file,pipe","-format_whitelist",FORMATS,"-i",source.getAbsolutePath()));
         if(mode.audio){
